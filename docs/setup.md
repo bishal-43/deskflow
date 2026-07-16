@@ -20,7 +20,7 @@ git pull
 
 Used when you already have the repository and want the latest changes from GitHub.
 
-git clone https://github.com/p99softadmin/DeskFlow-backend.git
+git pull https://github.com/p99softadmin/DeskFlow-backend.git
 
 
 ### 2. Create Local Environment Configuration
