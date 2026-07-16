@@ -86,7 +86,7 @@ All colors, spacing, radii, typography, shadows, and transitions are defined as 
 
 A light/dark toggle (top-right of the header) demonstrates the token system in practice: it flips the `data-theme` attribute on `<html>` via `ThemeContext` / `useTheme`, and the choice persists in `localStorage`.
 
-## Reusable components
+## Reusable components (8)
 
 | Component     | Purpose                                                    |
 | ------------- | ------------------------------------------------------------ |
