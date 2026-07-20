@@ -12,17 +12,16 @@ Ensure the following tools are installed on your system:
 ### 1. Clone/pull the Repository
 Used when you want to download a repository for the first time.
 
-```bash
+```
 git clone https://github.com/p99softadmin/DeskFlow-backend.git
 cd DeskFlow
 ```
-git pull
+git pull-Used when you already have the repository and want the latest changes from GitHub.
 
-Used when you already have the repository and want the latest changes from GitHub.
+```git pull https://github.com/p99softadmin/DeskFlow-backend.git ```
 
-git pull https://github.com/p99softadmin/DeskFlow-backend.git
-
-
+ Navigate to project  root folder 
+ ```cd <folder_name>```
 ### 2. Create Local Environment Configuration
 
 Create a local environment file by copying the example file:
@@ -69,34 +68,76 @@ API_KEY=my-local-api-key
 * Keep all local and environment-specific values only in `.env.local`.
 
 ### 4. Install Required Dependencies
-
-
-
-If the project uses Python services or scripts, install dependencies from:
-
-```bash
-pip install -r requirements.txt
+```
+npm install
 ```
 
 Whenever new packages or libraries are added:
 
 * Update `package.json` and `package-lock.json` for Node.js dependencies.
-* Update `requirements.txt` for  dependencies.
 * Commit these dependency files along with your code changes.
 
-### 5. Start the Application
+## 5. Start the Application
+if willing to run locally use this:-
+- Use `npm run dev` for **Vite** projects.
+- Use `npm start` for **Create React App (CRA)** projects.
 
-Using Docker Compose:
+Check the `scripts` section in `package.json` to see which command your project supports.
+
+### using docker compose  First Time (Build + Run)
+Start docker desktop first and let it run in background,then start building application using docker compose..
+
+```bash
+docker compose up --build
+```
+
+### Next Time (Run Existing Containers)
 
 ```bash
 docker compose up
 ```
 
-Or run the application locally:
+### After Code Changes
 
-```bash
- Ex :- npm run dev
+- **Code changes :** Save the file; changes are reflected automatically.
+- **Dockerfile/dependencies changed:**
+
 ```
+docker compose up --build
+```
+
+### Open the Application
+
+Open your browser:
+
+```text
+http://localhost:<PORT>
+```
+
+Find the port in:
+- `docker-compose.yml` → `ports:` section (e.g., `5173:5173`)
+- or run:
+
+```
+docker compose ps
+```
+
+---
+
+## Common Docker Compose Commands
+
+| Command                              |Purpose |
+|--------------------------------------|   ---------|
+| `docker compose up --build`          | Build images and start containers (first time) |
+| `docker compose up`                  | Start existing containers |
+| `docker compose stop`                | Stop running containers |
+| `docker compose start`               | Start stopped containers |
+| `docker compose restart`             | Restart containers |
+| `docker compose down`                | Stop and remove containers and network |
+| `docker compose down -v`             | Stop and remove containers, network, and volumes |
+| `docker compose ps`                  | Show running containers and ports |
+| `docker compose logs -f`             | View live container logs |
+
 
 ### 6. Verify the Application
 
@@ -191,8 +232,10 @@ Example:
 ```
 
 4. If the secret was already committed, remove it from Git history using:
-
-```bash
+5. Install the package
+   ```pip install git-filter-repo ```
+6. Remove the file from git history 
+```
 git filter-repo --path .env.local --invert-paths
 ```
 
