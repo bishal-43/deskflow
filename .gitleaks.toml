@@ -1,5 +1,5 @@
 title = "DeskFlow Security Configuration"
-
+# this file is not working in local machine to setup gitleaks due to security policy of windows os
 # ============================================================================
 # Gitleaks Configuration
 # ============================================================================
