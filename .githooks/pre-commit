@@ -44,31 +44,17 @@ for file in $STAGED_FILES; do
 
         matched=0
 
-        # Exact filename match
-        if [ "$filename" = "$pattern" ]; then
-            matched=1
-        fi
+        if [ "$filename" = "$pattern" ]; then matched=1; fi
+        if [ "$file" = "$pattern" ]; then matched=1; fi
 
-        # Exact path match
-        if [ "$file" = "$pattern" ]; then
-            matched=1
-        fi
-
-        # Wildcard matching
         case "$pattern" in
             *\*)
                 prefix="${pattern%%\**}"
                 suffix="${pattern##*\*}"
                 if [ -n "$prefix" ] && [ -z "$suffix" ]; then
-                    # prefix wildcard e.g. ".env.*" ".env.local" id_rsa*
-                    case "$filename" in
-                        ${prefix}*) matched=1 ;;
-                    esac
+                    case "$filename" in ${prefix}*) matched=1 ;; esac
                 elif [ -z "$prefix" ] && [ -n "$suffix" ]; then
-                    # suffix wildcard e.g. "*.pem" "*.key"
-                    case "$filename" in
-                        *${suffix}) matched=1 ;;
-                    esac
+                    case "$filename" in *${suffix}) matched=1 ;; esac
                 fi
                 ;;
         esac
@@ -106,80 +92,93 @@ echo "${CYAN}[2/2] Scanning staged file content for secrets...${NC}"
 SECRET_VIOLATIONS=""
 
 for file in $STAGED_FILES; do
-    # Only scan text files (skip binaries)
+    # Skip binary/lock files
     case "$file" in
         *.png|*.jpg|*.jpeg|*.gif|*.ico|*.svg|*.woff|*.woff2|*.ttf|*.eot|*.otf) continue ;;
         *.zip|*.tar|*.gz|*.rar|*.7z|*.pdf|*.lock) continue ;;
     esac
 
-    # Get staged content of file
     content=$(git show ":$file" 2>/dev/null)
-    if [ -z "$content" ]; then
-        continue
-    fi
+    if [ -z "$content" ]; then continue; fi
 
-    # Check for common secret patterns in content
-    # AWS Access Key
+    # --- AWS ---
     if echo "$content" | grep -qE 'AKIA[0-9A-Z]{16}'; then
-        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: AWS Access Key detected\n"
-        continue
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: AWS Access Key detected\n"; continue
+    fi
+    if echo "$content" | grep -qiE 'aws_secret_access_key\s*[=:]\s*[A-Za-z0-9/+=]{40}'; then
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: AWS Secret Key detected\n"; continue
     fi
 
-    # AWS Secret Key pattern (40 char alphanumeric after aws_secret)
-    if echo "$content" | grep -qiE 'aws_secret_access_key\s*=\s*[A-Za-z0-9/+=]{40}'; then
-        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: AWS Secret Key detected\n"
-        continue
-    fi
-
-    # Private key header
+    # --- Private Keys & Certificates ---
     if echo "$content" | grep -qE '\-\-\-\-\-BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY\-\-\-\-\-'; then
-        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: Private key detected\n"
-        continue
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: Private key detected\n"; continue
     fi
 
-    # GitHub token
+    # --- GitHub ---
     if echo "$content" | grep -qE 'ghp_[A-Za-z0-9]{36}|ghs_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{82}'; then
-        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: GitHub token detected\n"
-        continue
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: GitHub token detected\n"; continue
     fi
 
-    # OpenAI API key
+    # --- OpenAI ---
     if echo "$content" | grep -qE 'sk-[A-Za-z0-9]{48}|sk-proj-[A-Za-z0-9_-]{50,}'; then
-        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: OpenAI API key detected\n"
-        continue
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: OpenAI API key detected\n"; continue
     fi
 
-    # Generic high-entropy API key assignments
-    if echo "$content" | grep -qiE '(api_key|apikey|api_secret|app_secret)\s*[=:]\s*["\x27]?[A-Za-z0-9_\-]{32,}["\x27]?'; then
-        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: API key assignment detected\n"
-        continue
+    # --- Groq ---
+    if echo "$content" | grep -qE 'gsk_[A-Za-z0-9]{50,}'; then
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: Groq API key detected\n"; continue
     fi
 
-    # Password assignment (non-empty, non-placeholder)
-    if echo "$content" | grep -qiE '(password|passwd|pwd)\s*=\s*["\x27][^"\x27]{8,}["\x27]'; then
-        # Exclude obvious placeholders
-        if ! echo "$content" | grep -qiE '(password|passwd|pwd)\s*=\s*["\x27](your[-_]?password|change[-_]?me|placeholder|example|xxxx|<.*>|\$\{|\$\()["\x27]'; then
-            SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: Hardcoded password detected\n"
-            continue
+    # --- Anthropic (Claude) ---
+    if echo "$content" | grep -qE 'sk-ant-[A-Za-z0-9_-]{90,}'; then
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: Anthropic API key detected\n"; continue
+    fi
+
+    # --- Google / Gemini ---
+    if echo "$content" | grep -qE 'AIza[A-Za-z0-9_-]{35}'; then
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: Google API key detected\n"; continue
+    fi
+
+    # --- Stripe ---
+    if echo "$content" | grep -qE 'sk_live_[A-Za-z0-9]{24,}|pk_live_[A-Za-z0-9]{24,}'; then
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: Stripe live key detected\n"; continue
+    fi
+
+    # --- Slack ---
+    if echo "$content" | grep -qE 'xox[baprs]-[A-Za-z0-9-]{10,}'; then
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: Slack token detected\n"; continue
+    fi
+
+    # --- Twilio ---
+    if echo "$content" | grep -qE 'SK[A-Za-z0-9]{32}|AC[a-zA-Z0-9]{32}'; then
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: Twilio credential detected\n"; continue
+    fi
+
+    # --- SendGrid ---
+    if echo "$content" | grep -qE 'SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}'; then
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: SendGrid API key detected\n"; continue
+    fi
+
+    # --- Firebase ---
+    if echo "$content" | grep -qiE 'firebase.*[A-Za-z0-9_-]{40}|AAAA[A-Za-z0-9_-]{7}:[A-Za-z0-9_-]{140}'; then
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: Firebase credential detected\n"; continue
+    fi
+
+    # --- Generic API key assignments (any file) ---
+    if echo "$content" | grep -qiE '(api_key|apikey|api_secret|app_secret|access_key|secret_key)\s*[=:]\s*[A-Za-z0-9_\-]{32,}'; then
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: API key assignment detected\n"; continue
+    fi
+
+    # --- Hardcoded passwords ---
+    if echo "$content" | grep -qiE '(password|passwd|pwd)\s*=\s*"[^"]{8,}"'; then
+        if ! echo "$content" | grep -qiE '(password|passwd|pwd)\s*=\s*"(your[-_]?password|change[-_]?me|placeholder|example|xxxx|process\.env)'; then
+            SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: Hardcoded password detected\n"; continue
         fi
     fi
 
-    # JWT secret assignment
-    if echo "$content" | grep -qiE '(jwt_secret|jwt_key|jwtSecret)\s*[=:]\s*["\x27][A-Za-z0-9_\-]{16,}["\x27]'; then
-        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: JWT secret detected\n"
-        continue
-    fi
-
-    # Stripe key
-    if echo "$content" | grep -qE 'sk_live_[A-Za-z0-9]{24,}|pk_live_[A-Za-z0-9]{24,}'; then
-        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: Stripe live key detected\n"
-        continue
-    fi
-
-    # Slack token
-    if echo "$content" | grep -qE 'xox[baprs]-[A-Za-z0-9-]{10,}'; then
-        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: Slack token detected\n"
-        continue
+    # --- JWT secret ---
+    if echo "$content" | grep -qiE '(jwt_secret|jwt_key|jwtSecret)\s*[=:]\s*"[A-Za-z0-9_\-]{16,}"'; then
+        SECRET_VIOLATIONS="${SECRET_VIOLATIONS}  ${file}: JWT secret detected\n"; continue
     fi
 
 done
