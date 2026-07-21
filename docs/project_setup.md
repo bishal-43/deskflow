@@ -45,13 +45,13 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 Verify:
 
 ```bash
-git config core.hooksPath
+git config core.hooksPath .githooks
 ```
 
-Expected:
+Expected output:
 
 ```text
-.githooks
+.githooks   or   no output without any error
 ```
 
 ---
