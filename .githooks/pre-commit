@@ -9,25 +9,25 @@ CYAN='\033[0;36m'
 NC='\033[0m'
 
 echo ""
-echo "${CYAN}============================================${NC}"
-echo "${CYAN}PRE-COMMIT SECURITY SCAN${NC}"
-echo "${CYAN}============================================${NC}"
+printf "%b\n" "${CYAN}============================================${NC}"
+printf "%b\n" "${CYAN}PRE-COMMIT SECURITY SCAN${NC}"
+printf "%b\n" "${CYAN}============================================${NC}"
 echo ""
 
 PATTERNS_FILE="scripts/security/sensitive-patterns.txt"
 if [ ! -f "$PATTERNS_FILE" ]; then
-    echo "${RED}[ERROR] Patterns file not found: $PATTERNS_FILE${NC}"
+    printf "%b\n" "${RED}[ERROR] Patterns file not found: $PATTERNS_FILE${NC}"
     exit 1
 fi
 
 STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
 
 if [ -z "$STAGED_FILES" ]; then
-    echo "${YELLOW}[WARN] No files staged for commit${NC}"
+    printf "%b\n" "${YELLOW}[WARN] No files staged for commit${NC}"
     exit 0
 fi
 
-echo "${CYAN}[1/2] Scanning staged file names...${NC}"
+printf "%b\n" "${CYAN}[1/2] Scanning staged file names...${NC}"
 
 # ----------------------------------------------------------------
 # STEP 1: Check sensitive file names
@@ -69,25 +69,25 @@ done
 
 if [ -n "$VIOLATIONS" ]; then
     echo ""
-    echo "${RED}[SECURITY CHECK FAILED]${NC}"
-    echo "${RED}Sensitive files detected in staged changes:${NC}"
+    printf "%b\n" "${RED}[SECURITY CHECK FAILED]${NC}"
+    printf "%b\n" "${RED}Sensitive files detected in staged changes:${NC}"
     echo ""
     printf "%b" "${YELLOW}${VIOLATIONS}${NC}"
     echo ""
-    echo "${CYAN}To fix:${NC}"
-    echo "  1. Unstage:        git reset HEAD <file>"
-    echo "  2. Add to ignore:  echo '<file>' >> .gitignore"
+    printf "%b\n" "${CYAN}To fix:${NC}"
+    echo "  1. Unstage: git restore --staged <file_name>"
+    echo "  2. Add to ignore:  echo '<file_name>' >> .gitignore"
     echo "  3. Use .env.local for secrets, never commit them"
     echo ""
     exit 1
 fi
 
-echo "${GREEN}[OK] No sensitive file names detected${NC}"
+printf "%b\n" "${GREEN}[OK] No sensitive file names detected${NC}"
 
 # ----------------------------------------------------------------
 # STEP 2: Scan file content for secrets
 # ----------------------------------------------------------------
-echo "${CYAN}[2/2] Scanning staged file content for secrets...${NC}"
+printf "%b\n" "${CYAN}[2/2] Scanning staged file content for secrets...${NC}"
 
 SECRET_VIOLATIONS=""
 
@@ -185,13 +185,13 @@ done
 
 if [ -n "$SECRET_VIOLATIONS" ]; then
     echo ""
-    echo "${RED}[SECURITY CHECK FAILED]${NC}"
-    echo "${RED}Potential secrets detected in staged file content:${NC}"
+    printf "%b\n" "${RED}[SECURITY CHECK FAILED]${NC}"
+    printf "%b\n" "${RED}Potential secrets detected in staged file content:${NC}"
     echo ""
     printf "%b" "${YELLOW}${SECRET_VIOLATIONS}${NC}"
     echo ""
-    echo "${CYAN}Secret values are NOT printed to protect your credentials.${NC}"
-    echo "${CYAN}To fix:${NC}"
+    printf "%b\n" "${CYAN}Secret values are NOT printed to protect your credentials.${NC}"
+    printf "%b\n" "${CYAN}To fix:${NC}"
     echo "  1. Remove the secret from the file"
     echo "  2. Move it to .env.local and reference via process.env"
     echo "  3. Unstage the file: git reset HEAD <file>"
@@ -199,8 +199,9 @@ if [ -n "$SECRET_VIOLATIONS" ]; then
     exit 1
 fi
 
-echo "${GREEN}[OK] No secrets detected in file content${NC}"
+printf "%b\n" "${GREEN}[OK] No secrets detected in file content${NC}"
 echo ""
-echo "${GREEN}[OK] Security scan passed. Safe to commit.${NC}"
+printf "%b\n" "${GREEN}[OK] Security scan passed. Safe to commit.${NC}"
 echo ""
+
 exit 0
