@@ -1,56 +1,94 @@
 import { NavLink } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
-  LuLayoutDashboard,
-  LuUserCog,
-  LuShieldCheck,
-  LuHouse,
+  LuTicket,
+  LuPlus,
+  LuSettings,
+  LuUsers,
+  LuChartColumn,
+  LuActivity,
+  LuTrendingUp,
+  LuUser,
+  LuTrophy,
 } from "react-icons/lu";
 
 import { ROUTES } from "@/constants/routes";
+import { useAuth } from "@/hooks/useAuth";
+import apiClient from "@/services/apiClient";
 
 import "./Sidebar.css";
 
 /**
- * NAV_ITEMS
- * Single source of truth for the primary navigation links.
- * Each role has its own dashboard route; "Home" always returns
- * to the role-selection screen.
+ * ROLE_NAV_ITEMS
+ * Mapping roles to their navigation lists.
  */
-const NAV_ITEMS = [
-  { to: ROUTES.HOME, label: "Home", icon: LuHouse },
-  { to: ROUTES.EMPLOYEE_DASHBOARD, label: "Employee", icon: LuLayoutDashboard },
-  { to: ROUTES.AGENT_DASHBOARD, label: "Agent", icon: LuUserCog },
-  { to: ROUTES.ADMIN_DASHBOARD, label: "Admin", icon: LuShieldCheck },
-];
+const ROLE_NAV_ITEMS = {
+  EMPLOYEE: [
+    { to: ROUTES.EMPLOYEE_DASHBOARD, label: "My Tickets", icon: LuTicket },
+    { to: ROUTES.EMPLOYEE_NEW_TICKET, label: "New Ticket", icon: LuPlus },
+  ],
+  AGENT: [
+    { to: ROUTES.AGENT_DASHBOARD, label: "Team Queue", icon: LuTicket, showCount: true },
+    { to: ROUTES.AGENT_MY_TICKETS, label: "My Tickets", icon: LuUser },
+    { to: ROUTES.AGENT_LEADERBOARD, label: "Leaderboard", icon: LuTrophy },
+    { to: ROUTES.AGENT_ANALYTICS, label: "Analytics", icon: LuTrendingUp },
+  ],
+  ADMIN: [
+    { to: ROUTES.ADMIN_DASHBOARD, label: "SLA & Routing", icon: LuSettings },
+    { to: ROUTES.ADMIN_TEAMS, label: "Teams & Agents", icon: LuUsers },
+    { to: ROUTES.ADMIN_OPS, label: "Support Ops", icon: LuChartColumn },
+    { to: ROUTES.ADMIN_TICKETS, label: "Tickets", icon: LuTicket },
+    { to: ROUTES.ADMIN_PERFORMANCE, label: "Agent Performance", icon: LuActivity },
+    { to: ROUTES.ADMIN_EXECUTIVE, label: "Executive Summary", icon: LuTrendingUp },
+  ],
+};
 
-/**
- * Sidebar
- *
- * Primary application navigation shown inside `MainLayout`.
- * Highlights the active route via `NavLink`'s `isActive` state.
- *
- * @example
- * <Sidebar />
- */
 export default function Sidebar() {
+  const { role } = useAuth();
+  const visibleItems = ROLE_NAV_ITEMS[role] || [];
+
+  // Query open tickets count for Agent role badge
+  const { data: queueTickets = [] } = useQuery({
+    queryKey: ["agent", "queue"],
+    queryFn: () => apiClient.get("/agent/tickets/queue"),
+    enabled: role === "AGENT",
+    retry: false,
+    refetchInterval: 10000, // refresh count occasionally
+  });
+
+  const openQueueCount = queueTickets.filter((t) => t.status !== "Resolved").length;
+
   return (
     <aside className="sidebar">
       <div className="sidebar__logo">
-        <h1>DeskFlow</h1>
+        <h1>
+          DeskFlow <span className="sidebar__logo-version">v0.2</span>
+        </h1>
       </div>
 
+      {role && (
+        <div className="sidebar__role-container">
+          <span className="sidebar__role-badge">{role}</span>
+        </div>
+      )}
+
       <nav className="sidebar__nav">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {visibleItems.map(({ to, label, icon: Icon, showCount }) => (
           <NavLink
             key={to}
             to={to}
-            end={to === ROUTES.HOME}
+            end
             className={({ isActive }) =>
               isActive ? "sidebar__link sidebar__link--active" : "sidebar__link"
             }
           >
             <Icon className="sidebar__link-icon" aria-hidden="true" />
             <span>{label}</span>
+            {showCount && openQueueCount > 0 && (
+              <span className="sidebar__link-badge" aria-label={`${openQueueCount} open tickets`}>
+                {openQueueCount}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>
