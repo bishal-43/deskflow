@@ -194,7 +194,7 @@ if [ -n "$SECRET_VIOLATIONS" ]; then
     printf "%b\n" "${CYAN}To fix:${NC}"
     echo "  1. Remove the secret from the file"
     echo "  2. Move it to .env.local and reference via process.env"
-    echo "  3. Unstage the file: git reset HEAD <file>"
+    echo "  3. Unstage the file: git restore --staged <file_name>"
     echo ""
     exit 1
 fi
