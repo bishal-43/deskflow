@@ -201,7 +201,7 @@ fi
 
 printf "%b\n" "${GREEN}[OK] No secrets detected in file content${NC}"
 echo ""
-printf "%b\n" "${GREEN}[OK] Security scan passed. Safe to commit.${NC}"
+printf "%b\n" "${GREEN}[OK] Security scan passed. Safe to Push.${NC}"
 echo ""
 
 exit 0
