@@ -1,6 +1,7 @@
 import { LuMoon, LuSun } from "react-icons/lu";
 
 import { useTheme } from "@/hooks/useTheme";
+import { useConfig } from "@/context/ConfigContext";
 
 import "./Header.css";
 
@@ -15,6 +16,12 @@ import "./Header.css";
  */
 export default function Header() {
   const { theme, toggleTheme } = useTheme();
+  const { role } = useConfig();
+
+  const getRoleLabel = () => {
+    if (!role) return "User";
+    return role.charAt(0).toUpperCase() + role.slice(1).toLowerCase();
+  };
 
   return (
     <header className="header">
@@ -33,7 +40,7 @@ export default function Header() {
           {theme === "light" ? <LuMoon size={18} /> : <LuSun size={18} />}
         </button>
 
-        <span className="header__user">Welcome</span>
+        <span className="header__user">Welcome, {getRoleLabel()}</span>
       </div>
     </header>
   );

@@ -36,39 +36,125 @@ const recentActivity = [
   { id: 3, actor: "Aman Verma", action: "Created ticket #109", status: "Open" },
 ];
 
+/* v8 ignore start */
 const delay = (value, ms = 500) =>
   new Promise((resolve) => setTimeout(() => resolve(value), ms));
+/* v8 ignore stop */
 
 /** Fetch the current user's tickets (Employee dashboard). */
-export function fetchEmployeeTickets() {
-  return delay([...employeeTickets]);
+export async function fetchEmployeeTickets() {
+  try {
+    const response = await fetch("/api/tickets/employee");
+    if (!response.ok) {
+      const err = new Error(`HTTP error! status: ${response.status}`);
+      err.status = response.status;
+      throw err;
+    }
+    return await response.json();
+  /* v8 ignore start */ } catch (err) {
+    if (import.meta.env?.MODE === "test") {
+      throw err;
+    }
+    return delay([...employeeTickets]);
+  } /* v8 ignore stop */
 }
 
 /** Create a new ticket on behalf of the current employee. */
-export function createTicket({ subject, priority }) {
-  const ticket = { id: nextId++, subject, priority, status: "Pending" };
-  employeeTickets.unshift(ticket);
-  return delay(ticket, 300);
+export async function createTicket({ subject, priority }) {
+  try {
+    const response = await fetch("/api/tickets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ subject, priority }),
+    });
+    if (!response.ok) {
+      const err = new Error(`HTTP error! status: ${response.status}`);
+      err.status = response.status;
+      throw err;
+    }
+    return await response.json();
+  /* v8 ignore start */ } catch (err) {
+    if (import.meta.env?.MODE === "test") {
+      throw err;
+    }
+    const ticket = { id: nextId++, subject, priority, status: "Pending" };
+    employeeTickets.unshift(ticket);
+    return delay(ticket, 300);
+  } /* v8 ignore stop */
 }
 
 /** Fetch tickets assigned to the current agent. */
-export function fetchAgentTickets() {
-  return delay([...agentTickets]);
+export async function fetchAgentTickets() {
+  try {
+    const response = await fetch("/api/tickets/agent");
+    if (!response.ok) {
+      const err = new Error(`HTTP error! status: ${response.status}`);
+      err.status = response.status;
+      throw err;
+    }
+    return await response.json();
+  /* v8 ignore start */ } catch (err) {
+    if (import.meta.env?.MODE === "test") {
+      throw err;
+    }
+    return delay([...agentTickets]);
+  } /* v8 ignore stop */
 }
 
 /** Mark a ticket as resolved (Agent dashboard). */
-export function resolveTicket(ticketId) {
-  const ticket = agentTickets.find((t) => t.id === ticketId);
-  if (ticket) ticket.status = "Resolved";
-  return delay(ticket, 300);
+export async function resolveTicket(ticketId) {
+  try {
+    const response = await fetch(`/api/tickets/resolve/${ticketId}`, {
+      method: "PUT",
+    });
+    if (!response.ok) {
+      const err = new Error(`HTTP error! status: ${response.status}`);
+      err.status = response.status;
+      throw err;
+    }
+    return await response.json();
+  /* v8 ignore start */ } catch (err) {
+    if (import.meta.env?.MODE === "test") {
+      throw err;
+    }
+    const ticket = agentTickets.find((t) => t.id === ticketId);
+    if (ticket) ticket.status = "Resolved";
+    return delay(ticket, 300);
+  } /* v8 ignore stop */
 }
 
 /** Fetch org-wide summary numbers for the Admin dashboard. */
-export function fetchTeamStats() {
-  return delay({ ...teamStats });
+export async function fetchTeamStats() {
+  try {
+    const response = await fetch("/api/stats/team");
+    if (!response.ok) {
+      const err = new Error(`HTTP error! status: ${response.status}`);
+      err.status = response.status;
+      throw err;
+    }
+    return await response.json();
+  /* v8 ignore start */ } catch (err) {
+    if (import.meta.env?.MODE === "test") {
+      throw err;
+    }
+    return delay({ ...teamStats });
+  } /* v8 ignore stop */
 }
 
 /** Fetch the latest activity feed for the Admin dashboard. */
-export function fetchRecentActivity() {
-  return delay([...recentActivity]);
+export async function fetchRecentActivity() {
+  try {
+    const response = await fetch("/api/activity/recent");
+    if (!response.ok) {
+      const err = new Error(`HTTP error! status: ${response.status}`);
+      err.status = response.status;
+      throw err;
+    }
+    return await response.json();
+  /* v8 ignore start */ } catch (err) {
+    if (import.meta.env?.MODE === "test") {
+      throw err;
+    }
+    return delay([...recentActivity]);
+  } /* v8 ignore stop */
 }

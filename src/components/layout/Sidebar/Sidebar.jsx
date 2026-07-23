@@ -4,24 +4,13 @@ import {
   LuUserCog,
   LuShieldCheck,
   LuHouse,
+  LuSettings,
 } from "react-icons/lu";
 
 import { ROUTES } from "@/constants/routes";
+import { useConfig } from "@/context/ConfigContext";
 
 import "./Sidebar.css";
-
-/**
- * NAV_ITEMS
- * Single source of truth for the primary navigation links.
- * Each role has its own dashboard route; "Home" always returns
- * to the role-selection screen.
- */
-const NAV_ITEMS = [
-  { to: ROUTES.HOME, label: "Home", icon: LuHouse },
-  { to: ROUTES.EMPLOYEE_DASHBOARD, label: "Employee", icon: LuLayoutDashboard },
-  { to: ROUTES.AGENT_DASHBOARD, label: "Agent", icon: LuUserCog },
-  { to: ROUTES.ADMIN_DASHBOARD, label: "Admin", icon: LuShieldCheck },
-];
 
 /**
  * Sidebar
@@ -33,6 +22,25 @@ const NAV_ITEMS = [
  * <Sidebar />
  */
 export default function Sidebar() {
+  const { role } = useConfig();
+
+  // Dynamically build navigation links based on current role
+  const navItems = [
+    { to: ROUTES.HOME, label: "Home", icon: LuHouse },
+    ...(role === "EMPLOYEE"
+      ? [{ to: ROUTES.EMPLOYEE_DASHBOARD, label: "Employee Dashboard", icon: LuLayoutDashboard }]
+      : []),
+    ...(role === "AGENT"
+      ? [{ to: ROUTES.AGENT_DASHBOARD, label: "Agent Dashboard", icon: LuUserCog }]
+      : []),
+    ...(role === "ADMIN"
+      ? [
+          { to: ROUTES.ADMIN_DASHBOARD, label: "Admin Dashboard", icon: LuShieldCheck },
+          { to: ROUTES.ADMIN_CONFIG, label: "Configuration", icon: LuSettings },
+        ]
+      : []),
+  ];
+
   return (
     <aside className="sidebar">
       <div className="sidebar__logo">
@@ -40,7 +48,7 @@ export default function Sidebar() {
       </div>
 
       <nav className="sidebar__nav">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {navItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}

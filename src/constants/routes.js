@@ -10,6 +10,7 @@ export const ROUTES = {
 
   // Admin
   ADMIN_DASHBOARD: "/admin/dashboard",
+  ADMIN_CONFIG: "/admin/config",
 
   // Common
   NOT_FOUND: "*",

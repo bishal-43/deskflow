@@ -9,6 +9,8 @@ import RoleSelection from "@/pages/auth/RoleSelection";
 import EmployeeDashboard from "@/pages/employee/Dashboard";
 import AgentDashboard from "@/pages/agent/Dashboard";
 import AdminDashboard from "@/pages/admin/Dashboard";
+import AdminConfig from "@/pages/admin/AdminConfig";
+import RoleGuard from "@/components/common/RoleGuard";
 import NotFound from "@/pages/common/NotFound";
 
 export default function AppRoutes() {
@@ -39,10 +41,17 @@ export default function AppRoutes() {
           element={<AgentDashboard />}
         />
 
-        <Route
-          path={ROUTES.ADMIN_DASHBOARD}
-          element={<AdminDashboard />}
-        />
+        {/* Admin Protected Routes */}
+        <Route element={<RoleGuard requiredRole="ADMIN" />}>
+          <Route
+            path={ROUTES.ADMIN_DASHBOARD}
+            element={<AdminDashboard />}
+          />
+          <Route
+            path={ROUTES.ADMIN_CONFIG}
+            element={<AdminConfig />}
+          />
+        </Route>
       </Route>
 
       {/* 404 */}

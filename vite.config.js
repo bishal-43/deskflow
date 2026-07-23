@@ -10,4 +10,23 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+
+  test: {
+    globals: true,
+    environment: "jsdom",
+    setupFiles: "./tests/setupTests.js",
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "json", "html"],
+      all: true,
+      include: ["src/**/*"],
+      exclude: ["src/main.jsx", "src/styles/**/*", "src/assets/**/*"],
+      thresholds: {
+        statements: 95,
+        branches: 95,
+        functions: 95,
+        lines: 95,
+      },
+    },
+  },
 });

@@ -13,9 +13,11 @@ const STATUS_CLASS_MAP = {
 
   rejected: "status-badge--danger",
   closed: "status-badge--secondary",
+  inactive: "status-badge--secondary",
 
   open: "status-badge--primary",
 
+  critical: "status-badge--danger",
   high: "status-badge--danger",
   medium: "status-badge--warning",
   low: "status-badge--success",
