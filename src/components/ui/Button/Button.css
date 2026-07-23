@@ -55,6 +55,11 @@
   color: var(--color-surface);
 }
 
+[data-theme="dark"] .btn--secondary {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
 .btn--secondary:hover:not(:disabled) {
   opacity: 0.9;
 }

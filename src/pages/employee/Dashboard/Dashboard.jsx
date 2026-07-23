@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 
+import Loader from "@/components/ui/Loader";
 import PageTitle from "@/components/layout/PageTitle";
 import Card from "@/components/ui/Card";
 import Table from "@/components/ui/Table";
@@ -7,7 +8,6 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
-import Loader from "@/components/ui/Loader";
 import { showToast } from "@/components/ui/Toast";
 import { useConfig } from "@/context/ConfigContext";
 
@@ -37,6 +37,7 @@ export default function EmployeeDashboard() {
   const [priority, setPriority] = useState("");
   const [errors, setErrors] = useState({});
 
+  // Load tickets on mount
   useEffect(() => {
     fetchEmployeeTickets().then((data) => {
       // Map mock tickets to have a random category if they don't have one

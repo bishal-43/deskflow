@@ -1,0 +1,152 @@
+/* Leaderboard subpage styles */
+
+.leaderboard-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.leaderboard-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-md);
+}
+
+.rankings-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+}
+
+.ranking-row {
+  display: flex;
+  align-items: center;
+  padding: var(--space-md) var(--space-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+  gap: var(--space-md);
+}
+
+.ranking-row:hover {
+  transform: translateX(2px);
+  border-color: var(--color-text-secondary);
+}
+
+.ranking-row--active {
+  background-color: rgba(13, 148, 136, 0.06);
+  border-color: rgba(13, 148, 136, 0.2);
+}
+
+[data-theme="dark"] .ranking-row--active {
+  background-color: rgba(13, 148, 136, 0.12);
+  border-color: rgba(13, 148, 136, 0.4);
+}
+
+.ranking-rank {
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
+  width: 24px;
+  text-align: center;
+}
+
+.ranking-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: var(--color-background);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  border: 1px solid var(--color-border);
+}
+
+.ranking-row--active .ranking-avatar {
+  background-color: var(--color-primary);
+  color: #ffffff;
+  border-color: var(--color-primary);
+}
+
+.ranking-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.ranking-details-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.ranking-name {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.ranking-row--active .ranking-name {
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+}
+
+.ranking-badges {
+  display: flex;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.ranking-streak {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.ranking-streak-active {
+  color: var(--color-warning);
+  font-weight: var(--font-weight-medium);
+}
+
+.ranking-points-value {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  text-align: right;
+}
+
+.ranking-points-label {
+  font-size: 9px;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  text-align: right;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.05em;
+  margin-top: 1px;
+}
+
+/* Skeletons */
+.leaderboard-skeleton {
+  height: 64px;
+  background: linear-gradient(90deg, var(--color-border) 25%, var(--color-background) 50%, var(--color-border) 75%);
+  background-size: 200% 100%;
+  animation: leaderboard-shimmer 1.5s infinite;
+  border-radius: var(--radius-md);
+  width: 100%;
+}
+
+@keyframes leaderboard-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

@@ -1,3 +1,4 @@
+import { forwardRef } from "react";
 import PropTypes from "prop-types";
 import clsx from "clsx";
 
@@ -7,7 +8,8 @@ import "./Select.css";
  * Select
  *
  * Labeled, controlled dropdown built on the native `<select>` for
- * full accessibility support. Pairs with `Input` inside forms.
+ * full accessibility support. Pairs with `Input` inside forms. Renders with
+ * forwardRef to integrate with form libraries like React Hook Form.
  *
  * @param {string} id - Required, used to associate the `<label>`.
  * @param {string} [label]
@@ -32,7 +34,7 @@ import "./Select.css";
  *   ]}
  * />
  */
-export default function Select({
+const Select = forwardRef(({
   id,
   label = "",
   value = "",
@@ -44,7 +46,7 @@ export default function Select({
   disabled = false,
   fullWidth = true,
   ...selectProps
-}) {
+}, ref) => {
   return (
     <div
       className={clsx("select-group", {
@@ -65,6 +67,7 @@ export default function Select({
       )}
 
       <select
+        ref={ref}
         id={id}
         className={clsx("select", {
           "select--error": error,
@@ -95,7 +98,9 @@ export default function Select({
       )}
     </div>
   );
-}
+});
+
+Select.displayName = "Select";
 
 Select.propTypes = {
   id: PropTypes.string.isRequired,
@@ -123,3 +128,5 @@ Select.propTypes = {
 
   fullWidth: PropTypes.bool,
 };
+
+export default Select;
