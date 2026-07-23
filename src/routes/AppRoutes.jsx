@@ -1,52 +1,96 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 import { ROUTES } from "@/constants/routes";
+import { useAuth } from "@/hooks/useAuth";
 
 import MainLayout from "@/layouts/MainLayout";
 import PublicLayout from "@/layouts/PublicLayout";
 
-import RoleSelection from "@/pages/auth/RoleSelection";
+import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import Login from "@/pages/auth/Login";
 import EmployeeDashboard from "@/pages/employee/Dashboard";
 import AgentDashboard from "@/pages/agent/Dashboard";
 import AdminDashboard from "@/pages/admin/Dashboard";
 import NotFound from "@/pages/common/NotFound";
 
+/**
+ * HomeRedirect
+ *
+ * Handles initial landing at the root path ("/").
+ * Redirects authenticated users to their corresponding dashboard
+ * and unauthenticated users to `/login`.
+ */
+function HomeRedirect() {
+  const { isAuthenticated, role } = useAuth();
+
+  if (!isAuthenticated) {
+    return <Navigate to={ROUTES.LOGIN} replace />;
+  }
+
+  const dashboardMap = {
+    employee: ROUTES.EMPLOYEE_DASHBOARD,
+    agent: ROUTES.AGENT_DASHBOARD,
+    admin: ROUTES.ADMIN_DASHBOARD,
+  };
+
+  return <Navigate to={dashboardMap[role] || ROUTES.LOGIN} replace />;
+}
+
 export default function AppRoutes() {
   return (
     <Routes>
-
-      {/* Public */}
-
+      {/* Public Routes */}
       <Route
         path={ROUTES.HOME}
+        element={<HomeRedirect />}
+      />
+
+      <Route
+        path={ROUTES.LOGIN}
         element={
           <PublicLayout>
-            <RoleSelection />
+            <Login />
           </PublicLayout>
         }
       />
 
-      {/* Application */}
-
-      <Route element={<MainLayout />}>
+      {/* Application / Protected Routes */}
+      <Route
+        element={
+          <ProtectedRoute>
+            <MainLayout />
+          </ProtectedRoute>
+        }
+      >
         <Route
           path={ROUTES.EMPLOYEE_DASHBOARD}
-          element={<EmployeeDashboard />}
+          element={
+            <ProtectedRoute allowedRoles={["employee"]}>
+              <EmployeeDashboard />
+            </ProtectedRoute>
+          }
         />
 
         <Route
           path={ROUTES.AGENT_DASHBOARD}
-          element={<AgentDashboard />}
+          element={
+            <ProtectedRoute allowedRoles={["agent"]}>
+              <AgentDashboard />
+            </ProtectedRoute>
+          }
         />
 
         <Route
           path={ROUTES.ADMIN_DASHBOARD}
-          element={<AdminDashboard />}
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminDashboard />
+            </ProtectedRoute>
+          }
         />
       </Route>
 
-      {/* 404 */}
-
+      {/* 404 Route */}
       <Route
         path="*"
         element={
@@ -55,7 +99,6 @@ export default function AppRoutes() {
           </PublicLayout>
         }
       />
-
     </Routes>
   );
 }

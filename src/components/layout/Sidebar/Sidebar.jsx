@@ -3,36 +3,39 @@ import {
   LuLayoutDashboard,
   LuUserCog,
   LuShieldCheck,
-  LuHouse,
 } from "react-icons/lu";
 
 import { ROUTES } from "@/constants/routes";
+import { useAuth } from "@/hooks/useAuth";
 
 import "./Sidebar.css";
 
 /**
- * NAV_ITEMS
- * Single source of truth for the primary navigation links.
- * Each role has its own dashboard route; "Home" always returns
- * to the role-selection screen.
+ * NAV_ITEMS_BY_ROLE
+ * Maps each role to its permitted navigation items.
  */
-const NAV_ITEMS = [
-  { to: ROUTES.HOME, label: "Home", icon: LuHouse },
-  { to: ROUTES.EMPLOYEE_DASHBOARD, label: "Employee", icon: LuLayoutDashboard },
-  { to: ROUTES.AGENT_DASHBOARD, label: "Agent", icon: LuUserCog },
-  { to: ROUTES.ADMIN_DASHBOARD, label: "Admin", icon: LuShieldCheck },
-];
+const NAV_ITEMS_BY_ROLE = {
+  employee: [
+    { to: ROUTES.EMPLOYEE_DASHBOARD, label: "Employee", icon: LuLayoutDashboard },
+  ],
+  agent: [
+    { to: ROUTES.AGENT_DASHBOARD, label: "Agent", icon: LuUserCog },
+  ],
+  admin: [
+    { to: ROUTES.ADMIN_DASHBOARD, label: "Admin", icon: LuShieldCheck },
+  ],
+};
 
 /**
  * Sidebar
  *
  * Primary application navigation shown inside `MainLayout`.
- * Highlights the active route via `NavLink`'s `isActive` state.
- *
- * @example
- * <Sidebar />
+ * Filters links according to the authenticated user's role.
  */
 export default function Sidebar() {
+  const { role } = useAuth();
+  const navItems = NAV_ITEMS_BY_ROLE[role] || [];
+
   return (
     <aside className="sidebar">
       <div className="sidebar__logo">
@@ -40,11 +43,10 @@ export default function Sidebar() {
       </div>
 
       <nav className="sidebar__nav">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {navItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
-            end={to === ROUTES.HOME}
             className={({ isActive }) =>
               isActive ? "sidebar__link sidebar__link--active" : "sidebar__link"
             }

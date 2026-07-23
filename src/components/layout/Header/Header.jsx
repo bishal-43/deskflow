@@ -1,20 +1,25 @@
-import { LuMoon, LuSun } from "react-icons/lu";
+import { LuMoon, LuSun, LuLogOut } from "react-icons/lu";
 
 import { useTheme } from "@/hooks/useTheme";
+import { useAuth } from "@/hooks/useAuth";
 
 import "./Header.css";
 
 /**
  * Header
  *
- * Top bar shown inside `MainLayout`. Hosts the app title and global
- * actions such as the light/dark theme toggle.
- *
- * @example
- * <Header />
+ * Top bar shown inside `MainLayout`. Hosts the app title, global theme toggle,
+ * user badge, and logout actions.
  */
 export default function Header() {
   const { theme, toggleTheme } = useTheme();
+  const { user, role, logout } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+  };
+
+  const displayRole = role ? role.charAt(0).toUpperCase() + role.slice(1) : "";
 
   return (
     <header className="header">
@@ -33,7 +38,23 @@ export default function Header() {
           {theme === "light" ? <LuMoon size={18} /> : <LuSun size={18} />}
         </button>
 
-        <span className="header__user">Welcome</span>
+        {user && (
+          <div className="header__user-info">
+            <span className="header__user">
+              Welcome, <strong>{user.name}</strong> <span className="header__role-badge">({displayRole})</span>
+            </span>
+            <button
+              type="button"
+              className="header__logout-btn"
+              onClick={handleLogout}
+              title="Logout"
+              aria-label="Logout"
+            >
+              <LuLogOut size={15} />
+              <span>Logout</span>
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );
