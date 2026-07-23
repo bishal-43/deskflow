@@ -11,9 +11,33 @@
 let nextId = 4;
 
 const employeeTickets = [
-  { id: 1, subject: "Laptop screen flickering", priority: "high", status: "In Progress" },
-  { id: 2, subject: "Access request: Design folder", priority: "low", status: "Pending" },
-  { id: 3, subject: "VPN connection drops", priority: "medium", status: "Resolved" },
+  {
+    id: 1,
+    subject: "Laptop screen flickering",
+    category: "Hardware",
+    description: "The laptop screen flashes randomly when connected to the HDMI port on the external monitor. Disconnecting and reconnecting resolves it only temporarily.",
+    priority: "high",
+    status: "In Progress",
+    attachment: null
+  },
+  {
+    id: 2,
+    subject: "Access request: Design folder",
+    category: "Access Request",
+    description: "Need read and write access to the Figma marketing folder for our upcoming Q3 product release materials.",
+    priority: "low",
+    status: "Open",
+    attachment: null
+  },
+  {
+    id: 3,
+    subject: "VPN connection drops",
+    category: "Network",
+    description: "The global VPN drops connection every 15 minutes while connected to home WiFi. Works fine on office ethernet.",
+    priority: "medium",
+    status: "Closed",
+    attachment: null
+  },
 ];
 
 const agentTickets = [
@@ -45,8 +69,16 @@ export function fetchEmployeeTickets() {
 }
 
 /** Create a new ticket on behalf of the current employee. */
-export function createTicket({ subject, priority }) {
-  const ticket = { id: nextId++, subject, priority, status: "Pending" };
+export function createTicket({ subject, category, description, priority, attachment }) {
+  const ticket = {
+    id: nextId++,
+    subject,
+    category,
+    description,
+    priority,
+    status: "Open",
+    attachment
+  };
   employeeTickets.unshift(ticket);
   return delay(ticket, 300);
 }
@@ -72,3 +104,286 @@ export function fetchTeamStats() {
 export function fetchRecentActivity() {
   return delay([...recentActivity]);
 }
+
+// =========================================================
+// ADMIN TICKET MANAGEMENT MOCK LAYER
+// =========================================================
+
+const adminTickets = [
+  {
+    id: 101,
+    title: "Login issue with SSO",
+    status: "Open",
+    priority: "High",
+    assignedTo: "Alice",
+    createdBy: "Jane Doe",
+    createdAt: "2026-07-15T09:30:00Z",
+    description: "Users are experiencing intermittent issues logging in through SSO. The redirect loop happens on Chrome and Safari browsers.",
+    updatedAt: "2026-07-15T11:00:00Z"
+  },
+  {
+    id: 102,
+    title: "OCR failed on multi-page PDF",
+    status: "In Progress",
+    priority: "Medium",
+    assignedTo: "John",
+    createdBy: "Bob Smith",
+    createdAt: "2026-07-16T10:15:00Z",
+    description: "OCR extraction fails for PDF uploads with more than 10 pages. Shows a generic error code without extraction details.",
+    updatedAt: "2026-07-17T09:00:00Z"
+  },
+  {
+    id: 103,
+    title: "AI classification bug",
+    status: "Closed",
+    priority: "Low",
+    assignedTo: "Mike",
+    createdBy: "Alice",
+    createdAt: "2026-07-14T08:00:00Z",
+    description: "Auto-classification classifies server latency issues as billing issues. This needs to be redirected to infrastructure team.",
+    updatedAt: "2026-07-14T17:30:00Z"
+  },
+  {
+    id: 104,
+    title: "Billing page returns 500 error",
+    status: "Resolved",
+    priority: "High",
+    assignedTo: "John",
+    createdBy: "Jane Doe",
+    createdAt: "2026-07-16T14:20:00Z",
+    description: "When users try to access their payment history, the page throws a server 500 error. Database logs show connection timeout.",
+    updatedAt: "2026-07-17T11:30:00Z"
+  },
+  {
+    id: 105,
+    title: "Mobile app crashes on image upload",
+    status: "Open",
+    priority: "Urgent",
+    assignedTo: "Alice",
+    createdBy: "Sarah Connor",
+    createdAt: "2026-07-17T12:00:00Z",
+    description: "Uploading a profile image larger than 5MB causes the Android app to crash instantly. iOS app is unaffected.",
+    updatedAt: "2026-07-17T12:15:00Z"
+  }
+];
+
+const commentsDb = {
+  101: [
+    {
+      id: 1,
+      parentId: null,
+      avatar: "JD",
+      userName: "Jane Doe",
+      timestamp: "2026-07-15T09:35:00Z",
+      message: "Please investigate this SSO issue as soon as possible. Several EU users are locked out."
+    },
+    {
+      id: 2,
+      parentId: 1,
+      avatar: "AL",
+      userName: "Alice",
+      timestamp: "2026-07-15T10:00:00Z",
+      message: "I am on it. @Jane Doe, do we know if it affects VPN users only?"
+    },
+    {
+      id: 3,
+      parentId: 2,
+      avatar: "JD",
+      userName: "Jane Doe",
+      timestamp: "2026-07-15T10:10:00Z",
+      message: "No, it seems to affect both VPN and non-VPN users. Primarily Google Workspace login."
+    }
+  ],
+  102: [
+    {
+      id: 4,
+      parentId: null,
+      avatar: "BS",
+      userName: "Bob Smith",
+      timestamp: "2026-07-16T10:10:00Z",
+      message: "The OCR extraction fails for large PDF uploads. Error occurs right after upload status completes."
+    },
+    {
+      id: 5,
+      parentId: 4,
+      avatar: "JO",
+      userName: "John",
+      timestamp: "2026-07-16T10:15:00Z",
+      message: "Working on it. Checking if there are any specific errors in our parsing libraries."
+    },
+    {
+      id: 6,
+      parentId: 5,
+      avatar: "AD",
+      userName: "Admin",
+      timestamp: "2026-07-16T10:40:00Z",
+      message: "Looks good. @John, make sure we fallback to basic PDF text parsing."
+    }
+  ],
+  103: [],
+  104: [],
+  105: []
+};
+
+const activitiesDb = {
+  101: [
+    {
+      id: 1,
+      actor: "Jane Doe",
+      action: "created the ticket",
+      timestamp: "2026-07-15T09:30:00Z",
+      icon: "create"
+    },
+    {
+      id: 2,
+      actor: "System",
+      action: "assigned to Alice",
+      timestamp: "2026-07-15T09:32:00Z",
+      icon: "assign"
+    },
+    {
+      id: 3,
+      actor: "Alice",
+      action: "changed status from Open to In Progress",
+      timestamp: "2026-07-15T10:00:00Z",
+      icon: "status"
+    }
+  ],
+  102: [
+    {
+      id: 4,
+      actor: "Bob Smith",
+      action: "created the ticket",
+      timestamp: "2026-07-16T10:10:00Z",
+      icon: "create"
+    },
+    {
+      id: 5,
+      actor: "Admin",
+      action: "assigned to John",
+      timestamp: "2026-07-16T10:15:00Z",
+      icon: "assign"
+    },
+    {
+      id: 6,
+      actor: "John",
+      action: "changed status from Open to In Progress",
+      timestamp: "2026-07-16T10:20:00Z",
+      icon: "status"
+    }
+  ],
+  103: [
+    {
+      id: 7,
+      actor: "Alice",
+      action: "created the ticket",
+      timestamp: "2026-07-14T08:00:00Z",
+      icon: "create"
+    },
+    {
+      id: 8,
+      actor: "Mike",
+      action: "closed the ticket",
+      timestamp: "2026-07-14T17:30:00Z",
+      icon: "close"
+    }
+  ],
+  104: [
+    {
+      id: 9,
+      actor: "Jane Doe",
+      action: "created the ticket",
+      timestamp: "2026-07-16T14:20:00Z",
+      icon: "create"
+    },
+    {
+      id: 10,
+      actor: "John",
+      action: "resolved the ticket",
+      timestamp: "2026-07-17T11:30:00Z",
+      icon: "resolve"
+    }
+  ],
+  105: [
+    {
+      id: 11,
+      actor: "Sarah Connor",
+      action: "created the ticket",
+      timestamp: "2026-07-17T12:00:00Z",
+      icon: "create"
+    },
+    {
+      id: 12,
+      actor: "Admin",
+      action: "assigned to Alice",
+      timestamp: "2026-07-17T12:15:00Z",
+      icon: "assign"
+    }
+  ]
+};
+
+export function getTickets() {
+  return delay([...adminTickets]);
+}
+
+export function getTicketById(ticketId) {
+  const tId = Number(ticketId);
+  const ticket = adminTickets.find((t) => t.id === tId);
+  return delay(ticket ? { ...ticket } : null);
+}
+
+export function getComments(ticketId) {
+  const tId = Number(ticketId);
+  const comments = commentsDb[tId] || [];
+  return delay([...comments]);
+}
+
+export function createComment(ticketId, commentData) {
+  const tId = Number(ticketId);
+  if (!commentsDb[tId]) {
+    commentsDb[tId] = [];
+  }
+  const newComment = {
+    id: Date.now(),
+    ticketId: tId,
+    parentId: commentData.parentId || null,
+    avatar: commentData.avatar || "AD",
+    userName: commentData.userName || "Admin",
+    timestamp: new Date().toISOString(),
+    message: commentData.message
+  };
+  commentsDb[tId].push(newComment);
+
+  // Add chronological activity for this comment
+  if (!activitiesDb[tId]) {
+    activitiesDb[tId] = [];
+  }
+  const parentComment = commentData.parentId ? commentsDb[tId].find(c => c.id === commentData.parentId) : null;
+  const actionDescription = parentComment 
+    ? `replied to ${parentComment.userName}'s comment` 
+    : "added a comment";
+  activitiesDb[tId].push({
+    id: Date.now() + 1,
+    actor: newComment.userName,
+    action: actionDescription,
+    timestamp: newComment.timestamp,
+    icon: "comment"
+  });
+
+  return delay(newComment, 300);
+}
+
+export function getActivities(ticketId) {
+  const tId = Number(ticketId);
+  const activities = activitiesDb[tId] || [];
+  return delay([...activities]);
+}
+
+export const TicketService = {
+  getTickets,
+  getTicketById,
+  getComments,
+  createComment,
+  getActivities
+};
+

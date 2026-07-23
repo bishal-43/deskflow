@@ -1,0 +1,80 @@
+/* Operations module styling */
+
+.breach-row-subject {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.breach-id {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-danger);
+}
+
+.ops-retry-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-lg);
+  gap: var(--space-md);
+  text-align: center;
+}
+
+.ops-retry-error {
+  color: var(--color-danger);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ops-chart-wrapper {
+  width: 100%;
+  height: 250px;
+  margin-top: var(--space-md);
+}
+
+.ops-skeleton-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-md);
+  width: 100%;
+}
+
+.ops-skeleton-card {
+  height: 100px;
+  background: linear-gradient(90deg, var(--color-border) 25%, var(--color-background) 50%, var(--color-border) 75%);
+  background-size: 200% 100%;
+  animation: ops-shimmer 1.5s infinite;
+  border-radius: var(--radius-md);
+}
+
+.ops-skeleton-chart {
+  height: 250px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--color-border) 25%, var(--color-background) 50%, var(--color-border) 75%);
+  background-size: 200% 100%;
+  animation: ops-shimmer 1.5s infinite;
+  border-radius: var(--radius-md);
+}
+
+.ops-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  width: 100%;
+}
+
+.ops-skeleton-item {
+  height: 48px;
+  background: linear-gradient(90deg, var(--color-border) 25%, var(--color-background) 50%, var(--color-border) 75%);
+  background-size: 200% 100%;
+  animation: ops-shimmer 1.5s infinite;
+  border-radius: var(--radius-sm);
+}
+
+@keyframes ops-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
