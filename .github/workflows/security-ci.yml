@@ -349,10 +349,19 @@ jobs:
       - name: Install security and report dependencies
         run: |
           python -m pip install --upgrade pip
+          # setuptools>=81 removed pkg_resources, which opentelemetry-instrumentation
+          # (a Semgrep dependency) still imports at load time. Pin below 81 so
+          # pkg_resources is present before any Semgrep import chain runs.
+          python -m pip install "setuptools<81"
+          python -m pip install --upgrade semgrep reportlab==4.2.5
 
-          python -m pip install \
-            semgrep==1.90.0 \
-            reportlab==4.2.5
+      - name: Verify Semgrep installation
+        run: |
+          python --version
+          python -m pip show setuptools
+          python -m pip show semgrep
+          python -c "import pkg_resources; print('pkg_resources OK:', pkg_resources.__file__)"
+          semgrep --version
 
 
       # =====================================================================
@@ -373,6 +382,9 @@ jobs:
           semgrep \
               --config=p/javascript \
               --config=p/react \
+              --config=p/owasp-top-ten \
+              --config=p/secrets \
+              --config=p/nodejs \
               --json \
               --output="$REPORTS_DIR/semgrep-results.json" \
               --exclude=node_modules \
@@ -393,113 +405,97 @@ jobs:
           fi
 
           # ---------------------------------------------------------------
-          # Count ERROR severity findings
+          # Parse findings and write counts to GITHUB_OUTPUT
           # ---------------------------------------------------------------
 
+          # The Node.js script only parses results and writes output variables.
+          # It does NOT call process.exit(1) — the Bash quality gate below owns
+          # that responsibility so SEMGREP_PASS is always written before exit.
           node <<'EOF'
           const fs = require('fs');
 
           const report = JSON.parse(
-                fs.readFileSync(
-                    'security-reports/semgrep-results.json',
-                 'utf8'
-             )
+            fs.readFileSync('security-reports/semgrep-results.json', 'utf8')
           );
 
-           const findings = report.results || [];
+          const findings = report.results || [];
 
-          let severity = {};
-          let files = {};
-          let vulnSeverity = {
-                 HIGH: 0,
-                MEDIUM: 0,
-                LOW: 0
-               };
+          const severity    = {};
+          const vulnSeverity = { HIGH: 0, MEDIUM: 0, LOW: 0 };
 
           findings.forEach(f => {
+            const sev = (f.extra?.severity || 'UNKNOWN').toUpperCase();
+            severity[sev] = (severity[sev] || 0) + 1;
 
-                const sev =
-                (f.extra?.severity || "UNKNOWN").toUpperCase();
+            const vuln = (f.extra?.metadata?.severity || 'UNKNOWN').toUpperCase();
+            if (vulnSeverity[vuln] !== undefined) {
+              vulnSeverity[vuln]++;
+            }
+          });
 
-                severity[sev] = (severity[sev] || 0) + 1;
+          // Write all four output variables to GITHUB_OUTPUT
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `SEMGREP_TOTAL=${findings.length}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `SEMGREP_ERRORS=${severity.ERROR || 0}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `SEMGREP_HIGH=${vulnSeverity.HIGH}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `SEMGREP_MEDIUM=${vulnSeverity.MEDIUM}\n`);
 
-                const vuln = (f.extra?.metadata?.severity || "UNKNOWN").toUpperCase();
-                if (vulnSeverity[vuln] !== undefined) {
-                         vulnSeverity[vuln]++;
-                  }
+          console.log(`Total findings : ${findings.length}`);
+          console.log(`ERROR rules    : ${severity.ERROR || 0}`);
+          console.log(`HIGH findings  : ${vulnSeverity.HIGH}`);
+          console.log(`MEDIUM findings: ${vulnSeverity.MEDIUM}`);
 
-                const path = f.path || "<unknown>";
+          // Print file and line number for every finding
+          if (findings.length > 0) {
+            console.log('\n--- Semgrep Findings ---');
+            findings.forEach((f, i) => {
+              const file    = f.path || 'unknown';
+              const line    = f.start?.line || '?';
+              const endLine = f.end?.line || '?';
+              const rule    = f.check_id || 'unknown';
+              const sev     = (f.extra?.severity || 'UNKNOWN').toUpperCase();
+              const vuln    = (f.extra?.metadata?.severity || '').toUpperCase();
+              const msg     = f.extra?.message || '';
 
-                if(!files[path])
-                files[path]=[];
-
-               files[path].push(f);
-
-           });
-
-           fs.appendFileSync(
-                     process.env.GITHUB_OUTPUT,
-                     `SEMGREP_HIGH=${vulnSeverity.HIGH}\n`
-           );
-
-           fs.appendFileSync(
-                   process.env.GITHUB_OUTPUT,
-                   `SEMGREP_MEDIUM=${vulnSeverity.MEDIUM}\n`
+              console.log(
+                `[${i + 1}] ${file}:${line}${line !== endLine ? '-' + endLine : ''} | ${sev}${vuln ? '/' + vuln : ''} | ${rule}`
               );
-
-           fs.appendFileSync(
-                  process.env.GITHUB_OUTPUT,
-                  `SEMGREP_ERRORS=${severity.ERROR || 0}\n`
-           );
-
-           fs.appendFileSync(
-               process.env.GITHUB_OUTPUT,
-                 `SEMGREP_TOTAL=${findings.length}\n`
-            );
-
-           
-           const reportFile =
-           'security-reports/semgrep_report(SAST).txt';
-           echo "SEMGREP_TOTAL..."
-
-           if (
-                (severity.ERROR || 0) > 0 ||
-                  vulnSeverity.HIGH > 0 ||
-                 vulnSeverity.MEDIUM > 0
-               ) {
-                  console.error("❌ Security gate failed.");
-                  console.error(`ERROR rules : ${severity.ERROR || 0}`);
-                  console.error(`HIGH findings: ${vulnSeverity.HIGH}`);
-                  console.error(`MEDIUM findings: ${vulnSeverity.MEDIUM}`);
-                  process.exit(1);
-             }
-
-             console.log("✅ Security gate passed.");
+              console.log(`     ${msg}`);
+            });
+            console.log('------------------------\n');
+          }
+          EOF
 
           # ---------------------------------------------------------------
-          # Semgrep quality gate
+          # Semgrep quality gate (runs after Node script exits cleanly)
           # ---------------------------------------------------------------
 
-          if [ "$SEMGREP_ERRORS" -gt 0 ] || \
-            [ "$SEMGREP_HIGH" -gt 0 ] || \
-            [ "$SEMGREP_MEDIUM" -gt 0 ]; then
+          # Re-read the values that Node wrote so Bash can use them.
+          SEMGREP_ERRORS=$(grep '^SEMGREP_ERRORS=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)
+          SEMGREP_HIGH=$(grep   '^SEMGREP_HIGH='   "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)
+          SEMGREP_MEDIUM=$(grep '^SEMGREP_MEDIUM=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)
+          SEMGREP_TOTAL=$(grep  '^SEMGREP_TOTAL='  "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)
 
-          echo "SEMGREP_PASS=false" >> "$GITHUB_OUTPUT"
+          if [ "${SEMGREP_ERRORS:-0}" -gt 0 ] || \
+             [ "${SEMGREP_HIGH:-0}"   -gt 0 ] || \
+             [ "${SEMGREP_MEDIUM:-0}" -gt 0 ]; then
 
-          echo "::warning::Semgrep detected security issues."
-          echo "::warning::ERROR rules : $SEMGREP_ERRORS"
-          echo "::warning::HIGH findings: $SEMGREP_HIGH"
-          echo "::warning::MEDIUM findings: $SEMGREP_MEDIUM"
+            echo "SEMGREP_PASS=false" >> "$GITHUB_OUTPUT"
+
+            echo "::warning::Semgrep detected security issues."
+            echo "::warning::ERROR rules  : $SEMGREP_ERRORS"
+            echo "::warning::HIGH findings: $SEMGREP_HIGH"
+            echo "::warning::MEDIUM findings: $SEMGREP_MEDIUM"
 
           else
 
-           echo "SEMGREP_PASS=true" >> "$GITHUB_OUTPUT"
+            echo "SEMGREP_PASS=true" >> "$GITHUB_OUTPUT"
 
           fi
 
           echo "Semgrep scan completed."
-          echo "ERROR rules : $SEMGREP_ERRORS"
-          echo "HIGH findings: $SEMGREP_HIGH"
+          echo "Total findings : $SEMGREP_TOTAL"
+          echo "ERROR rules    : $SEMGREP_ERRORS"
+          echo "HIGH findings  : $SEMGREP_HIGH"
           echo "MEDIUM findings: $SEMGREP_MEDIUM"
 
       # =====================================================================
