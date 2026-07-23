@@ -1,4 +1,3 @@
-import { forwardRef } from "react";
 import PropTypes from "prop-types";
 import clsx from "clsx";
 
@@ -8,22 +7,40 @@ import "./Input.css";
  * Input
  *
  * Labeled, controlled text input with built-in error and required
- * states. Intended for use inside forms alongside `Select`. Renders with
- * forwardRef to integrate with form libraries like React Hook Form.
+ * states. Intended for use inside forms alongside `Select`.
+ *
+ * @param {string} id - Required, used to associate the `<label>`.
+ * @param {string} [label]
+ * @param {"text"|"email"|"password"|"number"|"search"|"tel"} [type="text"]
+ * @param {string} [placeholder]
+ * @param {string|number} [value]
+ * @param {(e: React.ChangeEvent) => void} [onChange]
+ * @param {string} [error] - Validation message; renders red border + helper text.
+ * @param {boolean} [required=false]
+ * @param {boolean} [disabled=false]
+ * @param {boolean} [fullWidth=true]
+ *
+ * @example
+ * <Input
+ *   id="subject"
+ *   label="Subject"
+ *   value={subject}
+ *   onChange={(e) => setSubject(e.target.value)}
+ *   required
+ * />
  */
-const Input = forwardRef(({
+export default function Input({
   id,
   label = "",
   type = "text",
   placeholder = "",
-  value,
+  value = "",
   onChange,
   error = "",
   required = false,
   disabled = false,
   fullWidth = true,
-  ...props
-}, ref) => {
+}) {
   return (
     <div
       className={clsx("input-group", {
@@ -44,7 +61,6 @@ const Input = forwardRef(({
       )}
 
       <input
-        ref={ref}
         id={id}
         className={clsx("input", {
           "input--error": error,
@@ -54,7 +70,6 @@ const Input = forwardRef(({
         value={value}
         onChange={onChange}
         disabled={disabled}
-        {...props}
       />
 
       {error && (
@@ -64,9 +79,7 @@ const Input = forwardRef(({
       )}
     </div>
   );
-});
-
-Input.displayName = "Input";
+}
 
 Input.propTypes = {
   id: PropTypes.string.isRequired,
@@ -99,6 +112,3 @@ Input.propTypes = {
 
   fullWidth: PropTypes.bool,
 };
-
-export default Input;
-
