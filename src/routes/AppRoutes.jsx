@@ -9,6 +9,8 @@ import RoleSelection from "@/pages/auth/RoleSelection";
 import EmployeeDashboard from "@/pages/employee/Dashboard";
 import AgentDashboard from "@/pages/agent/Dashboard";
 import AdminDashboard from "@/pages/admin/Dashboard";
+import TicketQueue from "@/pages/tickets/TicketQueue";
+import TicketDetail from "@/pages/tickets/TicketDetail";
 import NotFound from "@/pages/common/NotFound";
 
 export default function AppRoutes() {
@@ -42,6 +44,16 @@ export default function AppRoutes() {
         <Route
           path={ROUTES.ADMIN_DASHBOARD}
           element={<AdminDashboard />}
+        />
+
+        <Route
+          path={ROUTES.TICKETS}
+          element={<TicketQueue />}
+        />
+
+        <Route
+          path={ROUTES.TICKET_DETAIL}
+          element={<TicketDetail />}
         />
       </Route>
 

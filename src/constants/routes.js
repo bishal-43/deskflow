@@ -11,6 +11,10 @@ export const ROUTES = {
   // Admin
   ADMIN_DASHBOARD: "/admin/dashboard",
 
+  // Tickets
+  TICKETS: "/tickets",
+  TICKET_DETAIL: "/tickets/:id",
+
   // Common
   NOT_FOUND: "*",
 };

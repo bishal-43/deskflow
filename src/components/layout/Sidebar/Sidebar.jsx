@@ -4,6 +4,7 @@ import {
   LuUserCog,
   LuShieldCheck,
   LuHouse,
+  LuTicket,
 } from "react-icons/lu";
 
 import { ROUTES } from "@/constants/routes";
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { to: ROUTES.EMPLOYEE_DASHBOARD, label: "Employee", icon: LuLayoutDashboard },
   { to: ROUTES.AGENT_DASHBOARD, label: "Agent", icon: LuUserCog },
   { to: ROUTES.ADMIN_DASHBOARD, label: "Admin", icon: LuShieldCheck },
+  { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
 ];
 
 /**
