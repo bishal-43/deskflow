@@ -80,8 +80,6 @@ Dockerfile*
 docker-compose*.yml
 .dockerignore
 
-# Nginx (not used anymore)
-nginx.conf
 
 # Logs
 logs

@@ -1,43 +1,47 @@
 # ======================================
-# Production Build with Vite Preview
+# Stage 1: Build
 # ======================================
-FROM node:20-alpine
+FROM node:20-alpine AS builder
 
-# Set working directory
 WORKDIR /app
 
-# Add labels for better container management
+# Leverage Docker layer caching for dependencies
+COPY package.json package-lock.json ./
+RUN npm ci && npm cache clean --force
+
+# Copy source and build
+COPY . .
+RUN npm run build
+
+# ======================================
+# Stage 2: Production (nginx)
+# ======================================
+FROM nginx:1.27-alpine AS production
+
+# Add labels for container management
 LABEL maintainer="deskflow-team"
 LABEL description="Deskflow Frontend Application"
 LABEL version="1.0"
 
-# Copy only package files first to leverage Docker layer caching
-COPY package.json package-lock.json ./
+# Copy built assets from the builder stage
+COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Install dependencies (including vite for preview server)
-RUN npm ci && \
-    npm cache clean --force
+# Copy custom nginx config
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Copy application source code
-COPY . .
+# Use non-root user (nginx image ships with 'nginx' user, uid 101)
+RUN chown -R nginx:nginx /usr/share/nginx/html && \
+    chown -R nginx:nginx /var/cache/nginx && \
+    chown -R nginx:nginx /var/log/nginx && \
+    touch /var/run/nginx.pid && \
+    chown nginx:nginx /var/run/nginx.pid
 
-# Build the application
-RUN npm run build
+USER nginx
 
-# Create non-root user for security
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nodejs -u 1001 && \
-    chown -R nodejs:nodejs /app
-
-# Use non-root user
-USER nodejs
-
-# Expose port (Vite preview uses 4173 by default)
-EXPOSE 4173
+EXPOSE 80
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --quiet --tries=1 --spider http://localhost:4173/ || exit 1
+    CMD wget --quiet --tries=1 --spider http://localhost:80/ || exit 1
 
-# Start Vite preview server
-CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0", "--port", "4173"]
+CMD ["nginx", "-g", "daemon off;"]
