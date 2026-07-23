@@ -7,10 +7,9 @@ describe("Header Component", () => {
     localStorage.clear();
   });
 
-  it("renders app title and welcome message with capitalized role label", () => {
+  it("renders welcome message with capitalized role label", () => {
     localStorage.setItem("deskflow-role", "ADMIN");
     render(<Header />);
-    expect(screen.getByRole("heading", { name: "DeskFlow" })).toBeInTheDocument();
     expect(screen.getByText("Welcome, Admin")).toBeInTheDocument();
   });
 

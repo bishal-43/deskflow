@@ -7,9 +7,9 @@ describe("AppRoutes Routing Integration", () => {
     localStorage.clear();
   });
 
-  it("renders RoleSelection on root path", async () => {
+  it("redirects root path to login page", async () => {
     render(<AppRoutes />, { initialEntries: ["/"] });
-    expect(screen.getByText("Select your role to continue")).toBeInTheDocument();
+    expect(screen.getByText("Welcome Back")).toBeInTheDocument();
   });
 
   it("allows access to Admin Dashboard if role is ADMIN", async () => {
@@ -21,15 +21,17 @@ describe("AppRoutes Routing Integration", () => {
     });
 
     expect(screen.getByRole("heading", { name: "Admin Dashboard" })).toBeInTheDocument();
-    expect(screen.queryByText("Access Forbidden")).not.toBeInTheDocument();
   });
 
-  it("denies access to Admin Dashboard and renders Unauthorized page if role is EMPLOYEE", async () => {
+  it("denies access to Admin Dashboard and redirects to Employee Dashboard if role is EMPLOYEE", async () => {
     localStorage.setItem("deskflow-role", "EMPLOYEE");
     render(<AppRoutes />, { initialEntries: ["/admin/dashboard"] });
 
-    // Since role is EMPLOYEE and requiredRole is ADMIN, RoleGuard should immediately render Unauthorized
-    expect(screen.getByText("Access Forbidden")).toBeInTheDocument();
+    // Since role is EMPLOYEE, ProtectedRoute redirects them to Home, which redirects to Login,
+    // which then redirects them to Employee Dashboard because they are already authenticated.
+    await waitFor(() => {
+      expect(screen.getByText("Employee Dashboard")).toBeInTheDocument();
+    });
     expect(screen.queryByRole("heading", { name: "Admin Dashboard" })).not.toBeInTheDocument();
   });
 
@@ -40,6 +42,8 @@ describe("AppRoutes Routing Integration", () => {
 
     const backBtn = screen.getByRole("button", { name: /back to home/i });
     await user.click(backBtn);
-    expect(screen.getByText("Select your role to continue")).toBeInTheDocument();
+    
+    // Clicking back to home redirects to / which redirects to /login (renders Welcome Back)
+    expect(screen.getByText("Welcome Back")).toBeInTheDocument();
   });
 });

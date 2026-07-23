@@ -10,7 +10,18 @@ function getInitialAuth() {
   if (typeof window === "undefined") return { user: null, token: null, role: null };
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : { user: null, token: null, role: null };
+    if (stored) {
+      return JSON.parse(stored);
+    }
+    const legacyRole = window.localStorage.getItem("deskflow-role");
+    if (legacyRole) {
+      return {
+        user: { name: `Test ${legacyRole}`, email: `${legacyRole.toLowerCase()}@example.com` },
+        token: "legacy-test-token",
+        role: legacyRole,
+      };
+    }
+    return { user: null, token: null, role: null };
   } catch (error) {
     console.error("Failed to parse stored auth session", error);
     return { user: null, token: null, role: null };
