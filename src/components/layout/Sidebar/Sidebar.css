@@ -5,66 +5,50 @@
   display: flex;
   flex-direction: column;
 
-  background-color: #111827; /* Dark slate background */
-  border-right: 1px solid #1f2937;
+  background-color: var(--color-surface);
+
+  border-right: 1px solid var(--color-border);
 }
 
 .sidebar__logo {
   display: flex;
   align-items: center;
-  padding: 0 var(--space-lg);
+  justify-content: center;
+
   height: 72px;
-  border-bottom: 1px solid #1f2937;
+
+  border-bottom: 1px solid var(--color-border);
 }
 
 .sidebar__logo h1 {
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
-  color: #ffffff;
-  margin: 0;
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-xs);
-}
 
-.sidebar__logo-version {
-  font-size: var(--font-size-xs);
-  color: #6b7280;
-  font-weight: var(--font-weight-regular);
-}
-
-.sidebar__role-container {
-  padding: var(--space-md) var(--space-lg) 0 var(--space-lg);
-}
-
-.sidebar__role-badge {
-  display: inline-block;
-  font-size: 10px;
-  font-weight: var(--font-weight-bold);
-  color: #0d9488; /* Teal text */
-  background-color: rgba(13, 148, 136, 0.15); /* Teal background */
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  color: var(--color-primary);
 }
 
 .sidebar__nav {
   display: flex;
   flex-direction: column;
-  padding: var(--space-md) var(--space-lg);
-  gap: var(--space-xs);
+
+  padding: var(--space-lg);
+
+  gap: var(--space-sm);
 }
 
 .sidebar__link {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
+
   padding: var(--space-md);
+
   border-radius: var(--radius-md);
-  color: #9ca3af; /* Muted gray link */
+
+  color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
+
   transition:
     background-color var(--transition-fast),
     color var(--transition-fast);
@@ -77,28 +61,11 @@
 }
 
 .sidebar__link:hover {
-  background-color: rgba(255, 255, 255, 0.05);
-  color: #ffffff;
+  background-color: var(--color-background);
 }
 
 .sidebar__link--active {
-  background-color: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-  font-weight: var(--font-weight-semibold);
-}
+  background-color: var(--color-primary);
 
-.sidebar__link-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: auto;
-  background-color: var(--color-danger);
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: var(--font-weight-bold);
-  height: 16px;
-  min-width: 16px;
-  padding: 0 5px;
-  border-radius: var(--radius-pill);
-  line-height: 1;
-}
+  color: var(--color-surface);
+}

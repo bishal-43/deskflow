@@ -29,7 +29,6 @@ export default function Table({
   columns,
   data,
   emptyMessage = "No records found.",
-  onRowClick,
 }) {
   return (
     <div className="table-wrapper">
@@ -56,11 +55,7 @@ export default function Table({
             </tr>
           ) : (
             data.map((row) => (
-              <tr
-                key={row.id}
-                onClick={() => onRowClick && onRowClick(row)}
-                style={onRowClick ? { cursor: "pointer" } : undefined}
-              >
+              <tr key={row.id}>
                 {columns.map((column) => (
                   <td key={column.key}>
                     {column.render
@@ -94,5 +89,4 @@ Table.propTypes = {
   ).isRequired,
 
   emptyMessage: PropTypes.string,
-  onRowClick: PropTypes.func,
 };

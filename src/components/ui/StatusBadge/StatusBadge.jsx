@@ -16,7 +16,6 @@ const STATUS_CLASS_MAP = {
 
   open: "status-badge--primary",
 
-  urgent: "status-badge--danger",
   high: "status-badge--danger",
   medium: "status-badge--warning",
   low: "status-badge--success",
