@@ -1,42 +1,47 @@
-# ----------------------------
-# Build Stage
-# ----------------------------
-FROM node:20-alpine AS build
+# ======================================
+# Stage 1: Build
+# ======================================
+FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm ci
+# Leverage Docker layer caching for dependencies
+COPY package.json package-lock.json ./
+RUN npm ci && npm cache clean --force
 
+# Copy source and build
 COPY . .
-
 RUN npm run build
 
-# ----------------------------
-# Runtime Stage
-# ----------------------------
-FROM nginx:1.27-alpine
+# ======================================
+# Stage 2: Production (nginx)
+# ======================================
+FROM nginx:1.27-alpine AS production
 
-# Create a non-root user and group
-RUN addgroup -S appgroup && \
-    adduser -S appuser -G appgroup
+# Add labels for container management
+LABEL maintainer="deskflow-team"
+LABEL description="Deskflow Frontend Application"
+LABEL version="1.0"
 
-# Copy application files
-COPY --from=build /app/dist /usr/share/nginx/html
+# Copy built assets from the builder stage
+COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Copy nginx configuration
+# Copy custom nginx config
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Give ownership to the non-root user
-RUN chown -R appuser:appgroup \
-    /usr/share/nginx/html \
-    /var/cache/nginx \
-    /var/run \
-    /etc/nginx
+# Use non-root user (nginx image ships with 'nginx' user, uid 101)
+RUN chown -R nginx:nginx /usr/share/nginx/html && \
+    chown -R nginx:nginx /var/cache/nginx && \
+    chown -R nginx:nginx /var/log/nginx && \
+    touch /var/run/nginx.pid && \
+    chown nginx:nginx /var/run/nginx.pid
 
-# Switch to non-root user
-USER appuser
+USER nginx
 
-EXPOSE 8080
+EXPOSE 80
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD wget --quiet --tries=1 --spider http://localhost:80/ || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]
