@@ -1,0 +1,112 @@
+# =============================================================================
+# frontend-ci.yml
+# DeskFlow Frontend – CI Pipeline
+#
+# Trigger  : push to the `staging` branch
+# What it does:
+#   3. Pushes to Docker Hub with two tags:
+#        staging          – environment tag, always points to latest staging build
+#        sha-<short-sha>  – immutable tag tied to the exact commit
+#
+# Required GitHub Secrets  (Settings → Secrets and variables → Actions):
+#   DOCKERHUB_USERNAME  – your Docker Hub username
+#   DOCKERHUB_TOKEN     – Docker Hub access token (not your password)
+#                         Create one at: https://hub.docker.com/settings/security
+# =============================================================================
+
+name: Frontend CI – Build & Push to Docker Hub
+
+# ---------------------------------------------------------------------------
+# Trigger: push to staging only
+# ---------------------------------------------------------------------------
+on:
+  push:
+    branches:
+      - staging
+
+# ---------------------------------------------------------------------------
+# Env: derive the full image name from the secret so it's defined once
+# ---------------------------------------------------------------------------
+env:
+  IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/deskflow-frontend
+
+jobs:
+
+  build-and-push:
+    name: Build & Push Frontend Image
+    runs-on: ubuntu-latest
+
+    steps:
+      # -----------------------------------------------------------------------
+      # 1. Checkout the full repository
+      # -----------------------------------------------------------------------
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # -----------------------------------------------------------------------
+      # 2. Set up QEMU – required for multi-platform builds
+      # -----------------------------------------------------------------------
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      # -----------------------------------------------------------------------
+      # 3. Set up Docker Buildx – enables BuildKit and registry cache
+      # -----------------------------------------------------------------------
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # -----------------------------------------------------------------------
+      # 4. Log in to Docker Hub
+      # -----------------------------------------------------------------------
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # -----------------------------------------------------------------------
+      # 5. Generate tags and OCI labels
+      #    Produces two tags automatically:
+      #      staging        – mutable, always the latest staging build
+      #      sha-abc1234    – immutable, tied to this exact commit
+      # -----------------------------------------------------------------------
+      - name: Extract metadata (tags & labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=staging
+            type=sha,prefix=sha-,format=short
+
+      # -----------------------------------------------------------------------
+      # 6. Build and push
+      #    - context: repo root  (same as docker-compose.yml)
+      #    - file: ./Dockerfile  (the existing multi-stage Node → nginx file)
+      #    - Registry-based layer cache so Node modules and npm ci are cached
+      #      between runs, avoiding a full re-download every time
+      # -----------------------------------------------------------------------
+      - name: Build & push deskflow-frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache
+          cache-to:   type=registry,ref=${{ env.IMAGE_NAME }}:buildcache,mode=max
+
+      # -----------------------------------------------------------------------
+      # 7. Write a summary to the Actions run page
+      # -----------------------------------------------------------------------
+      - name: Job summary
+        run: |
+          echo "### ✅ Frontend Image Pushed to Docker Hub" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Tag | Image |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| \`staging\`           | \`${{ env.IMAGE_NAME }}:staging\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| \`sha-${{ github.sha }}\` | \`${{ env.IMAGE_NAME }}:sha-${{ github.sha }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Triggered by commit **${{ github.sha }}** on branch **${{ github.ref_name }}**" >> $GITHUB_STEP_SUMMARY
