@@ -8,6 +8,8 @@
  * consuming pages do not need to change.
  */
 
+import apiClient from "@/services/apiClient";
+
 let nextId = 4;
 
 const employeeTickets = [
@@ -71,4 +73,80 @@ export function fetchTeamStats() {
 /** Fetch the latest activity feed for the Admin dashboard. */
 export function fetchRecentActivity() {
   return delay([...recentActivity]);
+}
+
+/* =========================================================
+ * Ticket Queue module - real API integration
+ *
+ * The functions below back the `/tickets` and `/tickets/:id` pages
+ * and call the actual backend (see `apiClient`), unlike the mock
+ * functions above. They are kept in this same file since they cover
+ * the same `ticket` resource; the dashboards above are untouched.
+ * ========================================================= */
+
+const TICKETS_ENDPOINT = "/tickets";
+
+/**
+ * Normalizes the backend's `PageResponse<TicketResponse>` shape
+ * (DeskFlow API Documentation v1.2, section 2B) into a consistent
+ * shape for the Ticket Queue UI. Also tolerates a plain array or the
+ * more common Spring Data field names (`content`/`number`), in case
+ * the deployed API drifts from the doc.
+ */
+function normalizeTicketPage(payload) {
+  if (Array.isArray(payload)) {
+    return {
+      items: payload,
+      page: 0,
+      totalPages: 1,
+      totalElements: payload.length,
+    };
+  }
+
+  return {
+    items: payload.content ?? payload.items ?? payload.data ?? [],
+    page: payload.pageNumber ?? payload.number ?? payload.page ?? 0,
+    totalPages: payload.totalPages ?? 1,
+    totalElements:
+      payload.totalElements ?? (payload.content ?? payload.items ?? []).length,
+  };
+}
+
+/**
+ * Fetch a page of tickets from the backend. Params match the
+ * documented `GET /tickets` contract exactly: `page`, `size`,
+ * `search`, `status`, `priority`, `category` (UUID), `assignee`
+ * (UUID), `sortBy`, `sortDir`. Pagination, search, filtering, and
+ * sorting are always server-side - nothing here happens on the
+ * client.
+ */
+export async function fetchTickets({
+  page = 0,
+  size = 10,
+  search = "",
+  status = "",
+  priority = "",
+  category = "",
+  assignee = "",
+  sortBy = "createdAt",
+  sortDir = "desc",
+} = {}) {
+  const payload = await apiClient.get(TICKETS_ENDPOINT, {
+    page,
+    size,
+    search,
+    status,
+    priority,
+    category,
+    assignee,
+    sortBy,
+    sortDir,
+  });
+
+  return normalizeTicketPage(payload);
+}
+
+/** Fetch a single ticket, including every field the backend returns. */
+export function fetchTicketById(ticketId) {
+  return apiClient.get(`${TICKETS_ENDPOINT}/${ticketId}`);
 }

@@ -1,0 +1,54 @@
+.ticket-queue-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-md);
+  padding-bottom: var(--space-lg);
+  margin-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ticket-queue-toolbar > * {
+  min-width: 160px;
+  flex: 1 1 160px;
+}
+
+/* Search gets more breathing room */
+.ticket-queue-toolbar > *:first-child {
+  min-width: 220px;
+  flex: 2 1 220px;
+}
+
+/* "Clear filters" link — no flex-grow, sits inline at natural width */
+.ticket-queue-toolbar__clear {
+  flex: 0 0 auto;
+  min-width: unset;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 2px;
+}
+
+.ticket-queue-clear-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary);
+  white-space: nowrap;
+  transition: opacity var(--transition-fast);
+}
+
+.ticket-queue-clear-btn:hover {
+  opacity: 0.7;
+}
+
+.ticket-queue-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-lg) 0;
+  color: var(--color-text-secondary);
+}
