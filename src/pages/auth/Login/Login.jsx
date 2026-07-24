@@ -1,17 +1,23 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-
 import { useAuth } from "@/hooks/useAuth";
 import { ROUTES } from "@/constants/routes";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
-
 import "./Login.css";
+import { EMAIL_REGEX } from "@/constants/validation";
+import { DASHBOARD_MAP } from "@/constants/auth";
 
-const DASHBOARD_MAP = {
-  employee: ROUTES.EMPLOYEE_DASHBOARD,
-  agent: ROUTES.AGENT_DASHBOARD,
-  admin: ROUTES.ADMIN_DASHBOARD,
+const getRedirectDestination = (pathname, role) => {
+  const defaultDashboard = DASHBOARD_MAP[role] || ROUTES.HOME;
+
+  if (!pathname) {
+    return defaultDashboard;
+  }
+
+  const requestedRole = pathname.split("/")[1];
+
+  return requestedRole === role ? pathname : defaultDashboard;
 };
 
 export default function Login() {
@@ -36,11 +42,8 @@ export default function Login() {
 
     if (!email) {
       nextErrors.email = "Email is required.";
-    } else {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email)) {
-        nextErrors.email = "Please enter a valid email address.";
-      }
+    } else if (!EMAIL_REGEX.test(email)) {
+      nextErrors.email = "Please enter a valid email address.";
     }
 
     if (!password) {
@@ -53,6 +56,7 @@ export default function Login() {
     return Object.keys(nextErrors).length === 0;
   };
 
+  // handle submit 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoginError("");
@@ -61,25 +65,16 @@ export default function Login() {
 
     try {
       const userData = await login(email, password);
-      // Determine redirection path based on role authorization
-      const from = location.state?.from?.pathname || "";
-      const userRole = userData.role;
-      const defaultDashboard = DASHBOARD_MAP[userRole] || ROUTES.HOME;
+      const pathname = location.state?.from?.pathname ?? "";
+      const destination = getRedirectDestination(pathname, userData.role);
 
-      let destination = defaultDashboard;
-      if (from) {
-        // Only allow deep linking to matching role routes, otherwise default dashboard
-        if (from.startsWith("/employee") && userRole === "employee") {
-          destination = from;
-        } else if (from.startsWith("/agent") && userRole === "agent") {
-          destination = from;
-        } else if (from.startsWith("/admin") && userRole === "admin") {
-          destination = from;
-        }
-      }
       navigate(destination, { replace: true });
     } catch (err) {
-      setLoginError(err.message || "Failed to log in. Please check your credentials.");
+      setLoginError(
+        err instanceof Error
+          ? err.message
+          : "Failed to log in. Please check your credentials."
+      );
     }
   };
 
@@ -134,11 +129,29 @@ export default function Login() {
       </form>
 
       <div className="login-page__info">
-        <p>Demo accounts (password: <code>password123</code>):</p>
-        <ul>
-          <li>Employee: <code>employee@deskflow.com</code></li>
-          <li>Agent: <code>agent@deskflow.com</code></li>
-          <li>Admin: <code>admin@deskflow.com</code></li>
+        <p className="login-page__info-title">
+          Demo accounts (password:
+          <code className="login-page__info-code" >
+            password123
+          </code>
+          ):
+        </p>
+        <ul className="login-page__info-list">
+          <li>Employee:
+            <code className="login-page__info-code">
+              employee@deskflow.com
+            </code>
+          </li>
+          <li>Agent:
+            <code className="login-page__info-code" >
+              agent@deskflow.com
+            </code>
+          </li>
+          <li>Admin:
+            <code className="login-page__info-code">
+              admin@deskflow.com
+            </code>
+          </li>
         </ul>
       </div>
     </div>

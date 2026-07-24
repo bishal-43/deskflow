@@ -3,11 +3,10 @@ import {
   LuLayoutDashboard,
   LuUserCog,
   LuShieldCheck,
+  LuTicket,
 } from "react-icons/lu";
-
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/hooks/useAuth";
-
 import "./Sidebar.css";
 
 /**
@@ -17,12 +16,15 @@ import "./Sidebar.css";
 const NAV_ITEMS_BY_ROLE = {
   employee: [
     { to: ROUTES.EMPLOYEE_DASHBOARD, label: "Employee", icon: LuLayoutDashboard },
+    { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
   ],
   agent: [
     { to: ROUTES.AGENT_DASHBOARD, label: "Agent", icon: LuUserCog },
+    { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
   ],
   admin: [
     { to: ROUTES.ADMIN_DASHBOARD, label: "Admin", icon: LuShieldCheck },
+    { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
   ],
 };
 

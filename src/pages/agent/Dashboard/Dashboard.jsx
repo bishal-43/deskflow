@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-
 import PageTitle from "@/components/layout/PageTitle";
 import Card from "@/components/ui/Card";
 import Table from "@/components/ui/Table";
@@ -8,7 +7,6 @@ import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import Loader from "@/components/ui/Loader";
 import { showToast } from "@/components/ui/Toast";
-
 import { fetchAgentTickets, resolveTicket } from "@/services/ticketService";
 
 const STATUS_FILTER_OPTIONS = [

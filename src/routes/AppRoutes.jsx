@@ -1,17 +1,17 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/hooks/useAuth";
-
 import MainLayout from "@/layouts/MainLayout";
 import PublicLayout from "@/layouts/PublicLayout";
-
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import Login from "@/pages/auth/Login";
 import EmployeeDashboard from "@/pages/employee/Dashboard";
 import AgentDashboard from "@/pages/agent/Dashboard";
 import AdminDashboard from "@/pages/admin/Dashboard";
+import TicketQueue from "@/pages/tickets/TicketQueue";
+import TicketDetail from "@/pages/tickets/TicketDetail";
 import NotFound from "@/pages/common/NotFound";
+import { DASHBOARD_MAP } from "@/constants/auth";
 
 /**
  * HomeRedirect
@@ -27,13 +27,7 @@ function HomeRedirect() {
     return <Navigate to={ROUTES.LOGIN} replace />;
   }
 
-  const dashboardMap = {
-    employee: ROUTES.EMPLOYEE_DASHBOARD,
-    agent: ROUTES.AGENT_DASHBOARD,
-    admin: ROUTES.ADMIN_DASHBOARD,
-  };
-
-  return <Navigate to={dashboardMap[role] || ROUTES.LOGIN} replace />;
+  return <Navigate to={DASHBOARD_MAP[role] || ROUTES.LOGIN} replace />;
 }
 
 export default function AppRoutes() {
@@ -87,6 +81,16 @@ export default function AppRoutes() {
               <AdminDashboard />
             </ProtectedRoute>
           }
+        />
+
+        <Route
+          path={ROUTES.TICKETS}
+          element={<TicketQueue />}
+        />
+
+        <Route
+          path={ROUTES.TICKET_DETAIL}
+          element={<TicketDetail />}
         />
       </Route>
 

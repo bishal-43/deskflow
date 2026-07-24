@@ -4,6 +4,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import Loader from "@/components/ui/Loader";
 import { ROUTES } from "@/constants/routes";
+import { DASHBOARD_MAP } from "@/constants/auth";
 
 /**
  * ProtectedRoute
@@ -28,14 +29,7 @@ export default function ProtectedRoute({ children, allowedRoles = [] }) {
 
   // If roles are specified, check authorization
   if (allowedRoles.length > 0 && !allowedRoles.includes(role)) {
-    // Redirect to their respective dashboards
-    const dashboardMap = {
-      employee: ROUTES.EMPLOYEE_DASHBOARD,
-      agent: ROUTES.AGENT_DASHBOARD,
-      admin: ROUTES.ADMIN_DASHBOARD,
-    };
-
-    const targetRedirect = dashboardMap[role] || ROUTES.LOGIN;
+    const targetRedirect = DASHBOARD_MAP[role] || ROUTES.LOGIN;
     return <Navigate to={targetRedirect} replace />;
   }
 

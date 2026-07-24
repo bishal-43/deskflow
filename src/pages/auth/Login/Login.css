@@ -5,8 +5,9 @@
 @keyframes loginFadeIn {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(0.75rem);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -67,12 +68,12 @@
   color: var(--color-text-secondary);
 }
 
-.login-page__info p {
+.login-page__info-title {
   margin-bottom: var(--space-sm);
   font-weight: var(--font-weight-medium);
 }
 
-.login-page__info ul {
+.login-page__info-list {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -81,10 +82,10 @@
   gap: var(--space-xs);
 }
 
-.login-page__info code {
+.login-page__info-code {
   font-family: monospace;
   background-color: var(--color-surface);
-  padding: 2px 6px;
+  padding: 0.125rem 0.375rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
   color: var(--color-primary);

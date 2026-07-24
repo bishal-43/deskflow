@@ -1,6 +1,5 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import PropTypes from "prop-types";
-
 import { AuthContext } from "./AuthContext";
 import * as authService from "@/services/authService";
 
@@ -17,15 +16,27 @@ function getStoredSession() {
   const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
   const role = localStorage.getItem(STORAGE_KEYS.ROLE);
   const storedUser = localStorage.getItem(STORAGE_KEYS.USER);
-  let user = null;
-  if (storedUser) {
-    try {
-      user = JSON.parse(storedUser);
-    } catch {
-      user = null;
-    }
+  if (!storedUser) {
+    return {
+      token,
+      role,
+      user: null,
+    };
   }
-  return { token, role, user };
+
+  try {
+    return {
+      token,
+      role,
+      user: JSON.parse(storedUser),
+    };
+  } catch {
+    return {
+      token,
+      role,
+      user: null,
+    };
+  }
 }
 
 export function AuthProvider({ children }) {
@@ -45,10 +56,11 @@ export function AuthProvider({ children }) {
     }
   }, [session]);
 
-  const handleLogin = async (email, password) => {
+  const handleLogin = useCallback(async (email, password) => {
     setIsLoading(true);
     try {
       const userData = await authService.login(email, password);
+
       setSession({
         token: userData.token,
         role: userData.role,
@@ -58,21 +70,30 @@ export function AuthProvider({ children }) {
           email: userData.email,
         },
       });
+
       return userData;
+    } catch (error) {
+      // Optional: log the error
+      console.error("Login failed:", error);
+
+      // Re-throw so the Login component can display an error message
+      throw error;
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     setIsLoading(true);
     try {
       await authService.logout();
+    } catch (error) {
+      console.error("Logout failed:", error);
     } finally {
       setSession({ token: null, role: null, user: null });
       setIsLoading(false);
     }
-  };
+  }, []);
 
   const contextValue = useMemo(
     () => ({
@@ -84,7 +105,7 @@ export function AuthProvider({ children }) {
       login: handleLogin,
       logout: handleLogout,
     }),
-    [session, isLoading]
+    [session, isLoading, handleLogin, handleLogout]
   );
 
   return (

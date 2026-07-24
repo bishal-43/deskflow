@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-
 import PageTitle from "@/components/layout/PageTitle";
 import Card from "@/components/ui/Card";
 import Table from "@/components/ui/Table";
 import StatusBadge from "@/components/ui/StatusBadge";
 import Loader from "@/components/ui/Loader";
-
 import { fetchTeamStats, fetchRecentActivity } from "@/services/ticketService";
 
 const ACTIVITY_COLUMNS = [
