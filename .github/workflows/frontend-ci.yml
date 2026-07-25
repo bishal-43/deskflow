@@ -105,13 +105,13 @@ jobs:
   steps:
       - name: Check Secrets
         run: |
-        echo "Host: '${{ secrets.EC2_HOST }}'"
-        echo "User: '${{ secrets.EC2_USERNAME }}'"
-        echo "Port: '${{ secrets.EC2_PORT }}'"
-        echo "Key Length: $(echo '${{ secrets.EC2_SSH_KEY }}' | wc -c)"
+         echo "Host: '${{ secrets.EC2_HOST }}'"
+         echo "User: '${{ secrets.EC2_USERNAME }}'"
+         echo "Port: '${{ secrets.EC2_PORT }}'"
+         echo "Key Length: $(echo '${{ secrets.EC2_SSH_KEY }}' | wc -c)"
 
     # Test only SSH first
-       - name: Test SSH Connection
+      - name: Test SSH Connection
         uses: appleboy/ssh-action@v1.2.2
         with:
         host: ${{ secrets.EC2_HOST }}
