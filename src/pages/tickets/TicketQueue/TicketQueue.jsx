@@ -13,36 +13,8 @@ import { useTicketQueue } from "@/hooks/useTicketQueue";
 import { fetchCategories } from "@/services/categoryService";
 import { formatEnumLabel, formatDate } from "@/utils/formatters";
 import { ROUTES } from "@/constants/routes";
+import { STATUS_OPTIONS, PRIORITY_OPTIONS, SORT_BY_OPTIONS, SORT_DIR_OPTIONS } from "@/constants/ticketOptions";
 import "./TicketQueue.css";
-
-// Matches the backend's documented `status` enum exactly.
-const STATUS_OPTIONS = [
-  { value: "OPEN", label: "Open" },
-  { value: "TRIAGED", label: "Triaged" },
-  { value: "IN_PROGRESS", label: "In Progress" },
-  { value: "ON_HOLD", label: "On Hold" },
-  { value: "RESOLVED", label: "Resolved" },
-  { value: "CLOSED", label: "Closed" },
-];
-
-const PRIORITY_OPTIONS = [
-  { value: "LOW", label: "Low" },
-  { value: "MEDIUM", label: "Medium" },
-  { value: "HIGH", label: "High" },
-  { value: "URGENT", label: "Urgent" },
-];
-
-// Matches the backend's documented `sortBy` values exactly.
-const SORT_BY_OPTIONS = [
-  { value: "createdAt", label: "Created date" },
-  { value: "updatedAt", label: "Updated date" },
-  { value: "resolvedAt", label: "Resolved date" },
-];
-
-const SORT_DIR_OPTIONS = [
-  { value: "desc", label: "Newest first" },
-  { value: "asc", label: "Oldest first" },
-];
 
 export default function TicketQueue() {
   const navigate = useNavigate();
@@ -132,7 +104,7 @@ export default function TicketQueue() {
     [categoryNameById, navigate]
   );
 
-  const hasActiveFilters = Boolean(searchInput || status || priority || category || assigneeInput);
+  const hasActiveFilters = !!(searchInput || status || priority || category || assigneeInput);
 
   function handleClearFilters() {
     setSearchInput("");

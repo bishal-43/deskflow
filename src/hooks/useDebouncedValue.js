@@ -18,8 +18,8 @@ export function useDebouncedValue(value, delayMs) {
   const [debouncedValue, setDebouncedValue] = useState(value);
 
   useEffect(() => {
-    const timeout = setTimeout(() => setDebouncedValue(value), delayMs);
-    return () => clearTimeout(timeout);
+    const timeoutId = setTimeout(() => setDebouncedValue(value), delayMs);
+    return () => clearTimeout(timeoutId);
   }, [value, delayMs]);
 
   return debouncedValue;

@@ -16,6 +16,7 @@ import "./Button.css";
  * @param {boolean} [fullWidth=false] - Stretch the button to fill its container.
  * @param {boolean} [disabled=false]
  * @param {() => void} [onClick]
+ * @param {React.ButtonHTMLAttributes} [rest] - Any additional HTML button attributes (e.g. aria-label, role).
  *
  * @example
  * <Button variant="primary" onClick={handleSave}>Save changes</Button>
@@ -29,6 +30,7 @@ export default function Button({
   fullWidth = false,
   disabled = false,
   onClick,
+  ...rest
 }) {
   const className = clsx(
     "btn",
@@ -45,6 +47,7 @@ export default function Button({
       className={className}
       disabled={disabled}
       onClick={onClick}
+      {...rest}
     >
       {children}
     </button>

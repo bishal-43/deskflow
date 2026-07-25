@@ -9,14 +9,14 @@
 }
 
 .ticket-queue-toolbar > * {
-  min-width: 160px;
-  flex: 1 1 160px;
+  min-width: 10rem;
+  flex: 1 1 10rem;
 }
 
 /* Search gets more breathing room */
 .ticket-queue-toolbar > *:first-child {
-  min-width: 220px;
-  flex: 2 1 220px;
+  min-width: 13.75rem;
+  flex: 2 1 13.75rem;
 }
 
 /* "Clear filters" link — no flex-grow, sits inline at natural width */
@@ -25,7 +25,7 @@
   min-width: unset;
   display: flex;
   align-items: flex-end;
-  padding-bottom: 2px;
+  padding-bottom: 0.125rem;
 }
 
 .ticket-queue-clear-btn {

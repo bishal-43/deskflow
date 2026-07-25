@@ -9,25 +9,43 @@ import { formatEnumLabel, formatDate, formatFileSize, buildTicketTimeline } from
 import { ROUTES } from "@/constants/routes";
 import "./TicketDetail.css";
 
+function buildTicketFields(ticket) {
+  return [
+    { label: "Ticket #",          value: ticket.ticketNumber },
+    { label: "Title",             value: ticket.title },
+    { label: "Description",       value: ticket.description || "—", fullWidth: true },
+    { label: "Priority",          value: <StatusBadge status={formatEnumLabel(ticket.priority)} /> },
+    { label: "Status",            value: <StatusBadge status={formatEnumLabel(ticket.status)} /> },
+    { label: "Category ID",       value: ticket.categoryId },
+    { label: "Created by",        value: ticket.createdBy },
+    { label: "Assigned to",       value: ticket.assignedTo || "Unassigned" },
+    { label: "Reopen count",      value: ticket.reopenCount ?? 0 },
+    { label: "Response SLA due",  value: formatDate(ticket.responseSlaDueAt) },
+    { label: "SLA due",           value: formatDate(ticket.slaDueAt) },
+    { label: "First responded at",value: formatDate(ticket.firstRespondedAt) },
+    { label: "Resolved at",       value: formatDate(ticket.resolvedAt) },
+    { label: "Closed at",         value: formatDate(ticket.closedAt) },
+    { label: "Created at",        value: formatDate(ticket.createdAt) },
+    { label: "Updated at",        value: formatDate(ticket.updatedAt) },
+  ];
+}
+
 export default function TicketDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { ticket, isLoading, error, isNotFound, retry } = useTicketDetail(id);
   const timeline = buildTicketTimeline(ticket);
-
   return (
     <>
       <PageTitle
         title={ticket ? `${ticket.ticketNumber} · ${ticket.title}` : "Ticket details"}
         subtitle="Full ticket record, including attachments and history."
       />
-
       <div className="ticket-detail-back">
-        <Button variant="outline" size="sm" onClick={() => navigate(ROUTES.TICKETS)}>
+        <Button variant="outline" size="sm" onClick={() => navigate(ROUTES.TICKETS)} aria-label="Back to ticket queue">
           Back to queue
         </Button>
       </div>
-
       {isLoading ? (
         <Loader label="Loading ticket..." fullPage />
       ) : isNotFound ? (
@@ -51,89 +69,15 @@ export default function TicketDetail() {
         <div className="ticket-detail-grid">
           <Card title="Ticket details">
             <dl className="ticket-detail-fields">
-              <div>
-                <dt>Ticket #</dt>
-                <dd>{ticket.ticketNumber}</dd>
-              </div>
-
-              <div>
-                <dt>Title</dt>
-                <dd>{ticket.title}</dd>
-              </div>
-
-              <div className="ticket-detail-fields__full">
-                <dt>Description</dt>
-                <dd>{ticket.description || "—"}</dd>
-              </div>
-
-              <div>
-                <dt>Priority</dt>
-                <dd>
-                  <StatusBadge status={formatEnumLabel(ticket.priority)} />
-                </dd>
-              </div>
-
-              <div>
-                <dt>Status</dt>
-                <dd>
-                  <StatusBadge status={formatEnumLabel(ticket.status)} />
-                </dd>
-              </div>
-
-              <div>
-                <dt>Category ID</dt>
-                <dd>{ticket.categoryId}</dd>
-              </div>
-
-              <div>
-                <dt>Created by</dt>
-                <dd>{ticket.createdBy}</dd>
-              </div>
-
-              <div>
-                <dt>Assigned to</dt>
-                <dd>{ticket.assignedTo || "Unassigned"}</dd>
-              </div>
-
-              <div>
-                <dt>Reopen count</dt>
-                <dd>{ticket.reopenCount ?? 0}</dd>
-              </div>
-
-              <div>
-                <dt>Response SLA due</dt>
-                <dd>{formatDate(ticket.responseSlaDueAt)}</dd>
-              </div>
-
-              <div>
-                <dt>SLA due</dt>
-                <dd>{formatDate(ticket.slaDueAt)}</dd>
-              </div>
-
-              <div>
-                <dt>First responded at</dt>
-                <dd>{formatDate(ticket.firstRespondedAt)}</dd>
-              </div>
-
-              <div>
-                <dt>Resolved at</dt>
-                <dd>{formatDate(ticket.resolvedAt)}</dd>
-              </div>
-
-              <div>
-                <dt>Closed at</dt>
-                <dd>{formatDate(ticket.closedAt)}</dd>
-              </div>
-
-              <div>
-                <dt>Created at</dt>
-                <dd>{formatDate(ticket.createdAt)}</dd>
-              </div>
-
-              <div>
-                <dt>Updated at</dt>
-                <dd>{formatDate(ticket.updatedAt)}</dd>
-              </div>
+              {buildTicketFields(ticket).map(({ label, value, fullWidth }) => (
+                <div
+                  key={label}
+                  className={fullWidth ? "ticket-detail-fields__full" : undefined}
+                >
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
             </dl>
           </Card>
 
