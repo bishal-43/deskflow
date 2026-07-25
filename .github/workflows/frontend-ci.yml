@@ -1,17 +1,22 @@
 # =============================================================================
 # frontend-ci.yml
 # DeskFlow Frontend – CI Pipeline
-#
 # Trigger  : push to the `staging` branch
 # What it does:
-#   3. Pushes to Docker Hub with two tags:
+#   1. Builds the Docker image using the existing Dockerfile (Node 20 → nginx)
+#   2. Pushes to Docker Hub with two tags:
 #        staging          – environment tag, always points to latest staging build
 #        sha-<short-sha>  – immutable tag tied to the exact commit
+#   3. SSHs into the EC2 instance, pulls the new image, and restarts the container
 #
 # Required GitHub Secrets  (Settings → Secrets and variables → Actions):
-#   DOCKERHUB_USERNAME  – your Docker Hub username
-#   DOCKERHUB_TOKEN     – Docker Hub access token (not your password)
+#   DOCKERHUB_USERNAME  – Docker Hub username
+#   DOCKERHUB_TOKEN     – Docker Hub access token (Read & Write)
 #                         Create one at: https://hub.docker.com/settings/security
+#   EC2_HOST            – EC2 public IP address  e.g. 54.123.45.67
+#   EC2_USERNAME        – EC2 login user          (ubuntu for Ubuntu AMI)
+#   EC2_SSH_KEY         – Full contents of your .pem private key file
+#   EC2_PORT            – SSH port                (22)
 # =============================================================================
 
 name: Frontend CI – Build & Push to Docker Hub
@@ -94,15 +99,19 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Inject the backend API URL at build time so Vite bakes it into
+          # the production bundle via import.meta.env.VITE_API_URL
+          build-args: |
+            VITE_API_URL=${{ secrets.VITE_API_URL }}
           cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache
           cache-to:   type=registry,ref=${{ env.IMAGE_NAME }}:buildcache,mode=max
 
       # -----------------------------------------------------------------------
-      # 7. Write a summary to the Actions run page
+      #  Write a summary to the Actions run page
       # -----------------------------------------------------------------------
       - name: Job summary
         run: |
-          echo "### ✅ Frontend Image Pushed to Docker Hub" >> $GITHUB_STEP_SUMMARY
+          echo "### Frontend Image Pushed to Docker Hub" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Tag | Image |" >> $GITHUB_STEP_SUMMARY
           echo "|-----|-------|" >> $GITHUB_STEP_SUMMARY
