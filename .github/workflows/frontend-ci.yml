@@ -103,6 +103,12 @@ jobs:
     needs: build-and-push
 
     steps:
+      - name: Check Secrets
+        run: |
+         echo "Host: '${{ secrets.EC2_HOST }}'"
+         echo "User: '${{ secrets.EC2_USERNAME }}'"
+         echo "Port: '${{ secrets.EC2_PORT }}'"
+         echo "Key Length: $(echo '${{ secrets.EC2_SSH_KEY }}' | wc -c)"
       - name: Deploy to EC2 via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
