@@ -1,5 +1,4 @@
 import PropTypes from "prop-types";
-
 import "./PublicLayout.css";
 
 export default function PublicLayout({ children }) {

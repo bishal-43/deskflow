@@ -1,15 +1,12 @@
 import { useParams, useNavigate } from "react-router-dom";
-
 import PageTitle from "@/components/layout/PageTitle";
 import Card from "@/components/ui/Card";
 import StatusBadge from "@/components/ui/StatusBadge";
 import Button from "@/components/ui/Button";
 import Loader from "@/components/ui/Loader";
-
 import { useTicketDetail } from "@/hooks/useTicketDetail";
 import { formatEnumLabel, formatDate, formatFileSize, buildTicketTimeline } from "@/utils/formatters";
 import { ROUTES } from "@/constants/routes";
-
 import "./TicketDetail.css";
 
 export default function TicketDetail() {

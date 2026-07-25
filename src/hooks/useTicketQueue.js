@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-
 import { fetchTickets } from "@/services/ticketService";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 

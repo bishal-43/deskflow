@@ -55,7 +55,7 @@ export default function Input({
           {label}
 
           {required && (
-            <span className="input-group__required">*</span>
+            <span className="input-group__required" aria-hidden="true">*</span>
           )}
         </label>
       )}
@@ -70,10 +70,14 @@ export default function Input({
         value={value}
         onChange={onChange}
         disabled={disabled}
+        required={required}
+        aria-required={required}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
       />
 
       {error && (
-        <p className="input-group__error">
+        <p id={`${id}-error`} className="input-group__error" role="alert">
           {error}
         </p>
       )}

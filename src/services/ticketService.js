@@ -9,6 +9,7 @@
  */
 
 import apiClient from "@/services/apiClient";
+import { delayWithValue as delay } from "@/utils/delay";
 
 let nextId = 4;
 
@@ -38,8 +39,7 @@ const recentActivity = [
   { id: 3, actor: "Aman Verma", action: "Created ticket #109", status: "Open" },
 ];
 
-const delay = (value, ms = 500) =>
-  new Promise((resolve) => setTimeout(() => resolve(value), ms));
+
 
 /** Fetch the current user's tickets (Employee dashboard). */
 export function fetchEmployeeTickets() {

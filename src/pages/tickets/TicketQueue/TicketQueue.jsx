@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
 import PageTitle from "@/components/layout/PageTitle";
 import Card from "@/components/ui/Card";
 import Table from "@/components/ui/Table";
@@ -10,12 +9,10 @@ import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import Loader from "@/components/ui/Loader";
 import Pagination from "@/components/ui/Pagination";
-
 import { useTicketQueue } from "@/hooks/useTicketQueue";
 import { fetchCategories } from "@/services/categoryService";
 import { formatEnumLabel, formatDate } from "@/utils/formatters";
 import { ROUTES } from "@/constants/routes";
-
 import "./TicketQueue.css";
 
 // Matches the backend's documented `status` enum exactly.

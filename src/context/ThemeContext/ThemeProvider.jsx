@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
-
 import { ThemeContext } from "./ThemeContext";
 
 const STORAGE_KEY = "deskflow-theme";

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-
 import { fetchTicketById } from "@/services/ticketService";
 import { ApiError } from "@/services/apiClient";
 

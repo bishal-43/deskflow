@@ -1,8 +1,6 @@
 import { useNavigate } from "react-router-dom";
-
 import { ROUTES } from "@/constants/routes";
 import Button from "@/components/ui/Button";
-
 import "./NotFound.css";
 
 export default function NotFound() {
