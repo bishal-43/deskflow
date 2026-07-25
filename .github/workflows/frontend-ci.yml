@@ -106,10 +106,12 @@ jobs:
       - name: Deploy to EC2 via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host:     ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USERNAME }}
-          key:      ${{ secrets.EC2_SSH_KEY }}
-          port:     ${{ secrets.EC2_PORT }}
+          host:            ${{ secrets.EC2_HOST }}
+          username:        ${{ secrets.EC2_USERNAME }}
+          key:             ${{ secrets.EC2_SSH_KEY }}
+          port:            ${{ secrets.EC2_PORT }}
+          timeout:         60s
+          command_timeout: 10m
           script: |
             echo "=========================================="
             echo " DeskFlow Frontend – Deployment started"
