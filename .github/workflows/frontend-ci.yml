@@ -98,72 +98,72 @@ jobs:
   # Stops the old container, removes the old image, pulls the new one, runs it.
   # ===========================================================================
   deploy:
-  name: Deploy to EC2
-  runs-on: ubuntu-latest
-  needs: build-and-push
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+    needs: build-and-push
 
-  steps:
+    steps:
       - name: Check Secrets
         run: |
-         echo "Host: '${{ secrets.EC2_HOST }}'"
-         echo "User: '${{ secrets.EC2_USERNAME }}'"
-         echo "Port: '${{ secrets.EC2_PORT }}'"
-         echo "Key Length: $(echo '${{ secrets.EC2_SSH_KEY }}' | wc -c)"
+          echo "Host: '${{ secrets.EC2_HOST }}'"
+          echo "User: '${{ secrets.EC2_USERNAME }}'"
+          echo "Port: '${{ secrets.EC2_PORT }}'"
+          echo "Key Length: $(echo '${{ secrets.EC2_SSH_KEY }}' | wc -c)"
 
-    # Test only SSH first
+      # Test only SSH first
       - name: Test SSH Connection
         uses: appleboy/ssh-action@v1.2.2
         with:
-        host: ${{ secrets.EC2_HOST }}
-        username: ${{ secrets.EC2_USERNAME }}
-        key: ${{ secrets.EC2_SSH_KEY }}
-        port: ${{ secrets.EC2_PORT }}
-        timeout: 60s
-        command_timeout: 2m
-        debug: true
-        script: |
-          echo "SSH Connected Successfully"
-          whoami
-          hostname
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: ${{ secrets.EC2_PORT }}
+          timeout: 60s
+          command_timeout: 2m
+          debug: true
+          script: |
+            echo "SSH Connected Successfully"
+            whoami
+            hostname
 
-    # Run deployment only if SSH test passes
-       - name: Deploy to EC2
-         uses: appleboy/ssh-action@v1.2.2
-         with:
-        host: ${{ secrets.EC2_HOST }}
-        username: ${{ secrets.EC2_USERNAME }}
-        key: ${{ secrets.EC2_SSH_KEY }}
-        port: ${{ secrets.EC2_PORT }}
-        timeout: 60s
-        command_timeout: 10m
-        debug: true
-        script: |
-          set -e
+      # Run deployment only if SSH test passes
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: ${{ secrets.EC2_PORT }}
+          timeout: 60s
+          command_timeout: 10m
+          debug: true
+          script: |
+            set -e
 
-          echo "=========================================="
-          echo " DeskFlow Frontend – Deployment started"
-          echo "=========================================="
+            echo "=========================================="
+            echo " DeskFlow Frontend – Deployment started"
+            echo "=========================================="
 
-          IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/deskflow-frontend:staging"
+            IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/deskflow-frontend:staging"
 
-          echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login \
-            --username "${{ secrets.DOCKERHUB_USERNAME }}" \
-            --password-stdin
+            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login \
+              --username "${{ secrets.DOCKERHUB_USERNAME }}" \
+              --password-stdin
 
-          docker stop deskflow-frontend || true
-          docker rm deskflow-frontend || true
-          docker rmi "$IMAGE" || true
+            docker stop deskflow-frontend || true
+            docker rm deskflow-frontend || true
+            docker rmi "$IMAGE" || true
 
-          docker pull "$IMAGE"
+            docker pull "$IMAGE"
 
-          docker run -d \
-            --name deskflow-frontend \
-            --restart unless-stopped \
-            -p 80:80 \
-            "$IMAGE"
+            docker run -d \
+              --name deskflow-frontend \
+              --restart unless-stopped \
+              -p 80:80 \
+              "$IMAGE"
 
-          docker image prune -f
+            docker image prune -f
 
-          docker ps
+            docker ps
 
-          echo "Deployment completed successfully." }} |" >> $GITHUB_STEP_SUMMARY
+            echo "Deployment completed successfully."
