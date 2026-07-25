@@ -1,6 +1,7 @@
 export const ROUTES = {
   // Public
   HOME: "/",
+  LOGIN: "/login",
 
   // Employee
   EMPLOYEE_DASHBOARD: "/employee/dashboard",
@@ -11,6 +12,11 @@ export const ROUTES = {
   // Admin
   ADMIN_DASHBOARD: "/admin/dashboard",
 
+  // Tickets
+  TICKETS: "/tickets",
+  TICKET_DETAIL: "/tickets/:id",
+
   // Common
   NOT_FOUND: "*",
+
 };

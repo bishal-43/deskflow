@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-
 import PageTitle from "@/components/layout/PageTitle";
 import Card from "@/components/ui/Card";
 import Table from "@/components/ui/Table";
@@ -9,7 +8,6 @@ import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import Loader from "@/components/ui/Loader";
 import { showToast } from "@/components/ui/Toast";
-
 import { fetchEmployeeTickets, createTicket } from "@/services/ticketService";
 
 const PRIORITY_OPTIONS = [

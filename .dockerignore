@@ -1,8 +1,96 @@
+# Dependencies
 node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build output (excluded but will be built inside container)
 dist
-npm-debug.log
+build
+.vite
+
+# Environment variables and secrets
+.env
+.env.*
+.env.local
+.env.production
+.env.development
+.env.staging
+
+# Git
 .git
 .gitignore
-.env
+.gitattributes
+.github
+
+# IDE and Editor
 .vscode
+.idea
+*.swp
+*.swo
+*.swn
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+.DS_Store
+
+# Security sensitive files
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+*.pfx
+secrets/
+certificates/
+.ssh/
+.aws/
+.kube/
+
+# Documentation
 *.md
+README*
+CHANGELOG*
+LICENSE*
+CONTRIBUTING*
+docs/
+
+# Testing and Coverage
+coverage
+.nyc_output
+test
+tests
+__tests__
+*.test.js
+*.test.jsx
+*.spec.js
+*.spec.jsx
+
+# CI/CD
+.github
+.gitlab-ci.yml
+.travis.yml
+.circleci
+Jenkinsfile
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+
+# Logs
+logs
+*.log
+
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Temporary files
+tmp
+temp
+*.tmp
