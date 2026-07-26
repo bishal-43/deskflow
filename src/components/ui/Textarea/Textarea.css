@@ -17,7 +17,7 @@
 }
 
 .textarea-group__required {
-  margin-left: 2px;
+  margin-left: 0.125rem;
 
   color: var(--color-danger);
 }
@@ -41,7 +41,7 @@
 
   resize: vertical;
 
-  min-height: 96px;
+  min-height: 6rem;
 
   transition:
     border-color var(--transition-fast),
@@ -57,7 +57,7 @@
 
   border-color: var(--color-primary);
 
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 0.1875rem rgba(37, 99, 235, 0.15);
 }
 
 .textarea:disabled {

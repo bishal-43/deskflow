@@ -43,8 +43,8 @@
   align-items: center;
   justify-content: center;
 
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
 
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: var(--radius-md);
@@ -76,7 +76,7 @@
   gap: var(--space-md);
 
   /* Prevent the image from overflowing the viewport */
-  max-width: min(90vw, 1200px);
+  max-width: min(90vw, 75rem);
   max-height: 90vh;
 
   animation: lightbox-scale-in var(--transition-fast) both;
@@ -98,7 +98,7 @@
 .lightbox__image {
   display: block;
   max-width: 100%;
-  max-height: calc(90vh - 48px); /* leave room for the filename */
+  max-height: calc(90vh - 3rem); /* leave room for the filename */
   width: auto;
   height: auto;
 
