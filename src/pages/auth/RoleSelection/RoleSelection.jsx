@@ -18,7 +18,7 @@ export default function RoleSelection() {
       <h1 className="role-selection__title">DeskFlow</h1>
       <p className="role-selection__subtitle">Select your role to continue</p>
 
-      <div className="role-selection__options">
+      <div className="role-selection__options" role="radiogroup" aria-label="Select your role">
         {ROLES.map(({ label, route, icon: Icon }) => (
           <Button
             key={route}
@@ -26,6 +26,8 @@ export default function RoleSelection() {
             size="lg"
             fullWidth
             onClick={() => navigate(route)}
+            role="radio"
+            aria-checked={false}
           >
             <Icon className="role-selection__icon" aria-hidden="true" />
             {label}
