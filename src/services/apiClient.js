@@ -55,13 +55,18 @@ async function parseErrorBody(response) {
   }
 }
 
+function getAuthHeader() {
+  const token = localStorage.getItem("deskflow_auth_token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function request(path, { params, ...options } = {}) {
   const url = `${API_BASE_URL}${path}${buildQueryString(params)}`;
 
   let response;
   try {
     response = await fetch(url, {
-      headers: { Accept: "application/json", ...options.headers },
+      headers: { Accept: "application/json", ...getAuthHeader(), ...options.headers },
       ...options,
     });
   } catch {
@@ -79,6 +84,29 @@ async function request(path, { params, ...options } = {}) {
 
 export const apiClient = {
   get: (path, params) => request(path, { method: "GET", params }),
+
+  /**
+   * POST with a JSON body. Used for standard create/update operations.
+   */
+  post: (path, body) =>
+    request(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+
+  /**
+   * POST with a multipart/form-data body. Used when the request
+   * includes file attachments alongside JSON fields.
+   * Pass a pre-built `FormData` instance as `body`.
+   */
+  postForm: (path, formData) =>
+    request(path, {
+      method: "POST",
+      // Do NOT set Content-Type here — the browser must set it with
+      // the correct boundary for multipart/form-data automatically.
+      body: formData,
+    }),
 };
 
 export default apiClient;

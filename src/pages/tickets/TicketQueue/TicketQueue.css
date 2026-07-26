@@ -52,3 +52,16 @@
   padding: var(--space-lg) 0;
   color: var(--color-text-secondary);
 }
+
+@media (max-width: 640px) {
+  .ticket-queue-toolbar > * {
+    min-width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .ticket-queue-toolbar > *:first-child {
+    min-width: 100%;
+    flex: 1 1 100%;
+  }
+}
+
