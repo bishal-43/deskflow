@@ -19,6 +19,19 @@
   flex: 2 1 220px;
 }
 
+/* Large screens (≥1280px): all filters should fit on a single row if space allows */
+@media (min-width: 1280px) {
+  .ticket-queue-toolbar > * {
+    min-width: 110px;
+    flex: 1 1 110px;
+  }
+
+  .ticket-queue-toolbar > *:first-child {
+    min-width: 200px;
+    flex: 1.8 1 200px;
+  }
+}
+
 /* "Clear filters" link — no flex-grow, sits inline at natural width */
 .ticket-queue-toolbar__clear {
   flex: 0 0 auto;
