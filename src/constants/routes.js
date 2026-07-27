@@ -14,7 +14,6 @@ export const ROUTES = {
 
   // Tickets
   TICKETS: "/tickets",
-  TICKET_NEW: "/tickets/new",
   TICKET_DETAIL: "/tickets/:id",
 
   // Common
