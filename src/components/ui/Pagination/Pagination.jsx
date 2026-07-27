@@ -31,22 +31,14 @@ export default function Pagination({ page, totalPages, onPageChange }) {
         size="sm"
         disabled={isFirstPage}
         onClick={() => onPageChange(page - 1)}
-      >
-        Previous
-      </Button>
-
-      <span className="pagination__status">
-        Page {page + 1} of {totalPages}
-      </span>
-
+      >Previous</Button>
+      <span className="pagination__status">Page {page + 1} of {totalPages}</span>
       <Button
         variant="outline"
         size="sm"
         disabled={isLastPage}
         onClick={() => onPageChange(page + 1)}
-      >
-        Next
-      </Button>
+      >Next</Button>
     </div>
   );
 }
