@@ -10,6 +10,7 @@
 
 import apiClient from "@/services/apiClient";
 import { delayWithValue as delay } from "@/utils/delay";
+import DEFAULT_CATEGORY_ID from "@/constants/validation";
 
 
 const agentTickets = [
@@ -47,7 +48,7 @@ export function createTicket({ subject, priority }) {
     description: subject,
     priority: priority.toUpperCase(),
     status: "OPEN",
-    categoryId: "e0e0e0e0-e0e0-e0e0-e0e0-e0e0-e0e0-e0e0e0e0e0e0" // Default GENERAL category
+    categoryId: DEFAULT_CATEGORY_ID
   });
 }
 

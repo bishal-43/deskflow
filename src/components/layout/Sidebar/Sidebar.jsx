@@ -16,7 +16,7 @@ import "./Sidebar.css";
 const NAV_ITEMS_BY_ROLE = {
   employee: [
     { to: ROUTES.EMPLOYEE_DASHBOARD, label: "My Tickets", icon: LuTicket },
-    { to: ROUTES.EMPLOYEE_DASHBOARD + "?tab=new-ticket", label: "New Ticket", icon: LuPlus },
+    { to: `${ROUTES.EMPLOYEE_DASHBOARD}?tab=new-ticket`, label: "New Ticket", icon: LuPlus },
   ],
   agent: [
     { to: ROUTES.AGENT_DASHBOARD, label: "Agent", icon: LuUserCog },
@@ -36,7 +36,6 @@ export default function Sidebar() {
   const { role } = useAuth();
   const location = useLocation();
   const navItems = NAV_ITEMS_BY_ROLE[role] || [];
-
   const currentPath = location.pathname + location.search;
 
   const isLinkActive = (to) => {

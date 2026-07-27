@@ -25,7 +25,7 @@ export default function EmployeeDashboard() {
   const [tickets, setTickets] = useState([]);
   const [categories, setCategories] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  
+
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
   const [selectedPriority, setSelectedPriority] = useState("");
@@ -33,7 +33,7 @@ export default function EmployeeDashboard() {
   const [selectedAssignee, setSelectedAssignee] = useState("");
   const [sortBy, setSortBy] = useState("createdAt");
   const [sortOrder, setSortOrder] = useState("desc");
-  
+
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -53,7 +53,7 @@ export default function EmployeeDashboard() {
         }
       })
       .catch((err) => {
-        if (active) showToast.error(err.message || "Failed to load dashboard data.");
+        if (active) showToast.error(err?.message || "Failed to load dashboard data.");
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -104,70 +104,86 @@ export default function EmployeeDashboard() {
     },
   ];
 
-  const filteredTickets = tickets.filter((t) => {
-    // 1. Search Query
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const numMatch = t.ticketNumber?.toLowerCase().includes(q);
-      const titleMatch = t.title?.toLowerCase().includes(q);
-      const descMatch = t.description?.toLowerCase().includes(q);
-      if (!numMatch && !titleMatch && !descMatch) {
-        return false;
-      }
-    }
+  const visibleTickets = useMemo(() => {
+    const search = searchQuery.trim().toLowerCase();
+    const status = selectedStatus.toUpperCase();
+    const priority = selectedPriority.toUpperCase();
+    const assignee = selectedAssignee.trim().toLowerCase();
 
-    // 2. Status
-    if (selectedStatus) {
-      if (t.status?.toUpperCase() !== selectedStatus.toUpperCase()) {
-        return false;
-      }
-    }
+    const hasFilters =
+      search ||
+      status ||
+      priority ||
+      selectedCategory ||
+      assignee;
 
-    // 3. Priority
-    if (selectedPriority) {
-      if (t.priority?.toUpperCase() !== selectedPriority.toUpperCase()) {
-        return false;
-      }
-    }
+    const filtered = hasFilters
+      ? tickets.filter((ticket) => {
+        if (
+          search &&
+          !ticket.ticketNumber?.toLowerCase().includes(search) &&
+          !ticket.title?.toLowerCase().includes(search) &&
+          !ticket.description?.toLowerCase().includes(search)
+        ) {
+          return false;
+        }
 
-    // 4. Category
-    if (selectedCategory) {
-      if (t.categoryId !== selectedCategory) {
-        return false;
-      }
-    }
+        if (status && ticket.status?.toUpperCase() !== status) {
+          return false;
+        }
 
-    // 5. Assignee
-    if (selectedAssignee.trim()) {
-      const q = selectedAssignee.toLowerCase();
-      const assigneeName = (t.assignedTo && USER_SEED_MAP[t.assignedTo]) 
-        ? USER_SEED_MAP[t.assignedTo].toLowerCase() 
-        : "";
-      if (!assigneeName.includes(q)) {
-        return false;
-      }
-    }
+        if (priority && ticket.priority?.toUpperCase() !== priority) {
+          return false;
+        }
 
-    return true;
-  });
+        if (selectedCategory && ticket.categoryId !== selectedCategory) {
+          return false;
+        }
 
-  // Client-side sorting
-  const sortedTickets = [...filteredTickets].sort((a, b) => {
-    let fieldA = a[sortBy];
-    let fieldB = b[sortBy];
+        if (assignee) {
+          const assigneeName =
+            USER_SEED_MAP[ticket.assignedTo]?.toLowerCase() ?? "";
 
-    if (sortBy === "createdAt" || sortBy === "updatedAt" || sortBy === "resolvedAt") {
-      fieldA = fieldA ? new Date(fieldA).getTime() : 0;
-      fieldB = fieldB ? new Date(fieldB).getTime() : 0;
-    } else {
-      fieldA = fieldA ? String(fieldA).toLowerCase() : "";
-      fieldB = fieldB ? String(fieldB).toLowerCase() : "";
-    }
+          if (!assigneeName.includes(assignee)) {
+            return false;
+          }
+        }
 
-    if (fieldA < fieldB) return sortOrder === "asc" ? -1 : 1;
-    if (fieldA > fieldB) return sortOrder === "asc" ? 1 : -1;
-    return 0;
-  });
+        return true;
+      })
+      : tickets;
+
+    const DATE_FIELDS = ["createdAt", "updatedAt", "resolvedAt"];
+
+    return [...filtered].sort((a, b) => {
+      const getSortValue = (ticket) => {
+        const value = ticket[sortBy];
+
+        if (DATE_FIELDS.includes(sortBy)) {
+          return value ? Date.parse(value) : 0;
+        }
+
+        return value?.toString().toLowerCase() ?? "";
+      };
+
+      const aValue = getSortValue(a);
+      const bValue = getSortValue(b);
+
+      if (aValue < bValue) return sortOrder === "asc" ? -1 : 1;
+      if (aValue > bValue) return sortOrder === "asc" ? 1 : -1;
+
+      return 0;
+    });
+  }, [
+    tickets,
+    searchQuery,
+    selectedStatus,
+    selectedPriority,
+    selectedCategory,
+    selectedAssignee,
+    sortBy,
+    sortOrder,
+  ]);
 
   return (
     <>
@@ -267,7 +283,7 @@ export default function EmployeeDashboard() {
             ) : (
               <Table
                 columns={COLUMNS}
-                data={sortedTickets}
+                data={visibleTickets}
                 emptyMessage="You have no tickets yet."
               />
             )}
