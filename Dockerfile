@@ -11,7 +11,11 @@ RUN npm ci && npm cache clean --force
 
 # Copy source and build
 COPY . .
+ARG VITE_APP_ENV
+ARG VITE_API_BASE_URL
 ARG VITE_API_URL
+ENV VITE_APP_ENV=$VITE_APP_ENV
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 
