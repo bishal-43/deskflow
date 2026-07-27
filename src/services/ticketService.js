@@ -150,3 +150,32 @@ export async function fetchTickets({
 export function fetchTicketById(ticketId) {
   return apiClient.get(`${TICKETS_ENDPOINT}/${ticketId}`);
 }
+
+/**
+ * Submit a new ticket, optionally with file attachments.
+ *
+ * Sends as multipart/form-data when files are present (required by
+ * the backend for attachment upload), or plain JSON otherwise.
+ *
+ * @param {{ title, description, priority, categoryId, createdBy }} fields
+ * @param {File[]} [files]
+ * @returns {Promise<TicketResponse>}
+ */
+export function submitTicket(fields, files = []) {
+  if (files.length === 0) {
+    return apiClient.post(TICKETS_ENDPOINT, fields);
+  }
+
+  const formData = new FormData();
+
+  // Append ticket fields as a JSON blob named "ticket" (matches the
+  // backend's @RequestPart("ticket") parameter).
+  formData.append(
+    "ticket",
+    new Blob([JSON.stringify(fields)], { type: "application/json" })
+  );
+
+  files.forEach((file) => formData.append("attachments", file));
+
+  return apiClient.postForm(TICKETS_ENDPOINT, formData);
+}

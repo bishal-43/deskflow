@@ -9,13 +9,13 @@ import { STORAGE_KEYS } from "@/constants/auth";
  * and error normalization (into `ApiError`) so pages/hooks never
  * talk to `fetch` directly.
  *
- * The base URL is configurable via the `VITE_API_BASE_URL` env var
+ * The base URL is configurable via the `VITE_API_URL` env var
  * (see `.env.example`) so it can point at different environments
  * without any code changes.
  */
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api/v1";
+  import.meta.env.VITE_API_URL || "http://localhost:8080/api/v1";
 
 /**
  * ApiError
@@ -92,15 +92,24 @@ async function request(path, { params, ...options } = {}) {
 
 export const apiClient = {
   get: (path, params) => request(path, { method: "GET", params }),
-  post: (path, data, options = {}) =>
+  post: (path, body) =>
     request(path, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...options.headers,
-      },
-      body: JSON.stringify(data),
-      ...options,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+
+  /**
+   * POST with a multipart/form-data body. Used when the request
+   * includes file attachments alongside JSON fields.
+   * Pass a pre-built `FormData` instance as `body`.
+   */
+  postForm: (path, formData) =>
+    request(path, {
+      method: "POST",
+      // Do NOT set Content-Type here — the browser must set it with
+      // the correct boundary for multipart/form-data automatically.
+      body: formData,
     }),
 };
 
