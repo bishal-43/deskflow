@@ -1,29 +1,5 @@
 import { EMAIL_REGEX } from "@/constants/validation";
-import { delay } from "@/utils/delay";
-
-const MOCK_USERS = {
-  "employee@deskflow.com": {
-    id: 1,
-    name: "Jane Employee",
-    email: "employee@deskflow.com",
-    role: "employee",
-    token: "mock-jwt-token-employee",
-  },
-  "agent@deskflow.com": {
-    id: 2,
-    name: "John Agent",
-    email: "agent@deskflow.com",
-    role: "agent",
-    token: "mock-jwt-token-agent",
-  },
-  "admin@deskflow.com": {
-    id: 3,
-    name: "Alex Admin",
-    email: "admin@deskflow.com",
-    role: "admin",
-    token: "mock-jwt-token-admin",
-  },
-};
+import apiClient from "./apiClient";
 
 function validateCredentials(email, password) {
   if (!email || !EMAIL_REGEX.test(email)) {
@@ -35,67 +11,37 @@ function validateCredentials(email, password) {
   }
 }
 
-function getMatchedUser(email) {
-  const normalizedEmail = email.trim().toLowerCase();
-
-  if (MOCK_USERS[normalizedEmail]) {
-    return MOCK_USERS[normalizedEmail];
-  }
-
-  if (normalizedEmail.includes("admin")) {
-    return {
-      id: 300,
-      name: "Alex Admin",
-      email: normalizedEmail,
-      role: "admin",
-      token: "mock-jwt-token-admin-custom",
-    };
-  }
-
-  if (normalizedEmail.includes("agent")) {
-    return {
-      id: 200,
-      name: "John Agent",
-      email: normalizedEmail,
-      role: "agent",
-      token: "mock-jwt-token-agent-custom",
-    };
-  }
-
-  if (normalizedEmail.includes("employee")) {
-    return {
-      id: 100,
-      name: "Jane Employee",
-      email: normalizedEmail,
-      role: "employee",
-      token: "mock-jwt-token-employee-custom",
-    };
-  }
-
-  return null;
-}
-
 /**
- * Validates credentials and logs in the user.
+ * Validates credentials and logs in the user via the backend API.
  *
  * @param {string} email
  * @param {string} password
- * @returns {Promise<{id:number,name:string,email:string,role:string,token:string}>}
+ * @returns {Promise<{id:string,name:string,email:string,role:string,token:string,tokenType:string}>}
  */
 export async function login(email, password) {
-  await delay(600);
-
   validateCredentials(email, password);
 
-  const user = getMatchedUser(email);
+  try {
+    const response = await apiClient.post("/auth/login", { email, password });
 
-  if (!user || password !== "password123") {
-    throw new Error(
-      "Invalid email or password. Use password123 as the password."
-    );
+    // Normalize role to lowercase for application compatibility (e.g. EMPLOYEE -> employee)
+    const normalizedRole = response.role?.toLowerCase();
+
+    return {
+      token: response.token,
+      tokenType: response.tokenType,
+      id: response.userId,
+      email: response.email,
+      name: response.fullName,
+      role: normalizedRole,
+    };
+  } catch (error) {
+    let errorMessage = "Invalid email or password.";
+    if (error && error.message && !error.message.startsWith("Request failed with status")) {
+      errorMessage = error.message;
+    }
+    throw new Error(errorMessage);
   }
-
-  return user;
 }
 
 /**
@@ -104,5 +50,5 @@ export async function login(email, password) {
  * @returns {Promise<void>}
  */
 export async function logout() {
-  await delay(200);
+  // Client-side session clear is handled by AuthProvider.jsx
 }

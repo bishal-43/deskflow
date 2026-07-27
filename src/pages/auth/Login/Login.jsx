@@ -127,33 +127,6 @@ export default function Login() {
           </Button>
         </div>
       </form>
-
-      <div className="login-page__info">
-        <p className="login-page__info-title">
-          Demo accounts (password:
-          <code className="login-page__info-code" >
-            password123
-          </code>
-          ):
-        </p>
-        <ul className="login-page__info-list">
-          <li>Employee:
-            <code className="login-page__info-code">
-              employee@deskflow.com
-            </code>
-          </li>
-          <li>Agent:
-            <code className="login-page__info-code" >
-              agent@deskflow.com
-            </code>
-          </li>
-          <li>Admin:
-            <code className="login-page__info-code">
-              admin@deskflow.com
-            </code>
-          </li>
-        </ul>
-      </div>
     </div>
   );
 }

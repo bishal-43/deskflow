@@ -2,41 +2,27 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import PropTypes from "prop-types";
 import { AuthContext } from "./AuthContext";
 import * as authService from "@/services/authService";
-
-const STORAGE_KEYS = {
-  TOKEN: "deskflow_auth_token",
-  ROLE: "deskflow_auth_role",
-  USER: "deskflow_auth_user",
-};
+import { STORAGE_KEYS } from "@/constants/auth";
 
 function getStoredSession() {
   if (typeof window === "undefined") {
-    return { token: null, role: null, user: null };
+    return { token: null, tokenType: null, role: null, userId: null, email: null, fullName: null };
   }
   const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
+  const tokenType = localStorage.getItem(STORAGE_KEYS.TOKEN_TYPE);
   const role = localStorage.getItem(STORAGE_KEYS.ROLE);
-  const storedUser = localStorage.getItem(STORAGE_KEYS.USER);
-  if (!storedUser) {
-    return {
-      token,
-      role,
-      user: null,
-    };
-  }
+  const userId = localStorage.getItem(STORAGE_KEYS.USER_ID);
+  const email = localStorage.getItem(STORAGE_KEYS.EMAIL);
+  const fullName = localStorage.getItem(STORAGE_KEYS.FULL_NAME);
 
-  try {
-    return {
-      token,
-      role,
-      user: JSON.parse(storedUser),
-    };
-  } catch {
-    return {
-      token,
-      role,
-      user: null,
-    };
-  }
+  return {
+    token,
+    tokenType,
+    role,
+    userId,
+    email,
+    fullName,
+  };
 }
 
 export function AuthProvider({ children }) {
@@ -47,12 +33,20 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (session.token) {
       localStorage.setItem(STORAGE_KEYS.TOKEN, session.token);
+      localStorage.setItem(STORAGE_KEYS.TOKEN_TYPE, session.tokenType || "Bearer");
       localStorage.setItem(STORAGE_KEYS.ROLE, session.role || "");
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(session.user));
+      localStorage.setItem(STORAGE_KEYS.USER_ID, session.userId || "");
+      localStorage.setItem(STORAGE_KEYS.EMAIL, session.email || "");
+      localStorage.setItem(STORAGE_KEYS.FULL_NAME, session.fullName || "");
+      localStorage.removeItem("deskflow_auth_user");
     } else {
       localStorage.removeItem(STORAGE_KEYS.TOKEN);
+      localStorage.removeItem(STORAGE_KEYS.TOKEN_TYPE);
       localStorage.removeItem(STORAGE_KEYS.ROLE);
-      localStorage.removeItem(STORAGE_KEYS.USER);
+      localStorage.removeItem(STORAGE_KEYS.USER_ID);
+      localStorage.removeItem(STORAGE_KEYS.EMAIL);
+      localStorage.removeItem(STORAGE_KEYS.FULL_NAME);
+      localStorage.removeItem("deskflow_auth_user");
     }
   }, [session]);
 
@@ -63,20 +57,16 @@ export function AuthProvider({ children }) {
 
       setSession({
         token: userData.token,
+        tokenType: userData.tokenType,
         role: userData.role,
-        user: {
-          id: userData.id,
-          name: userData.name,
-          email: userData.email,
-        },
+        userId: userData.id,
+        email: userData.email,
+        fullName: userData.name,
       });
 
       return userData;
     } catch (error) {
-      // Optional: log the error
       console.error("Login failed:", error);
-
-      // Re-throw so the Login component can display an error message
       throw error;
     } finally {
       setIsLoading(false);
@@ -90,16 +80,30 @@ export function AuthProvider({ children }) {
     } catch (error) {
       console.error("Logout failed:", error);
     } finally {
-      setSession({ token: null, role: null, user: null });
+      setSession({
+        token: null,
+        tokenType: null,
+        role: null,
+        userId: null,
+        email: null,
+        fullName: null,
+      });
       setIsLoading(false);
     }
   }, []);
 
   const contextValue = useMemo(
     () => ({
-      user: session.user,
+      user: session.token
+        ? {
+            id: session.userId,
+            name: session.fullName,
+            email: session.email,
+          }
+        : null,
       role: session.role,
       token: session.token,
+      tokenType: session.tokenType,
       isAuthenticated: !!session.token,
       isLoading,
       login: handleLogin,
