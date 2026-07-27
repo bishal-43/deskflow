@@ -5,36 +5,24 @@ import "./PageTitle.css";
  * PageTitle
  *
  * Consistent page heading used at the top of every dashboard/page,
- * pairing a title with an optional supporting subtitle and optional
- * action slot (e.g. a "New Ticket" button).
+ * pairing a title with an optional supporting subtitle.
  *
  * @param {string} title
  * @param {string} [subtitle]
- * @param {React.ReactNode} [action]
  *
  * @example
- * <PageTitle title="Ticket Queue" subtitle="All tickets." action={<Button>New</Button>} />
+ * <PageTitle title="Admin Dashboard" subtitle="Welcome to DeskFlow." />
  */
-export default function PageTitle({ title, subtitle = "", action }) {
+export default function PageTitle({ title, subtitle = "" }) {
   return (
     <div className="page-title">
-      <div className="page-title__row">
-        <div>
-          <h1 className="page-title__heading">{title}</h1>
+      <h1 className="page-title__heading">{title}</h1>
 
-          {subtitle && (
-            <p className="page-title__subtitle">
-              {subtitle}
-            </p>
-          )}
-        </div>
-
-        {action && (
-          <div className="page-title__action">
-            {action}
-          </div>
-        )}
-      </div>
+      {subtitle && (
+        <p className="page-title__subtitle">
+          {subtitle}
+        </p>
+      )}
     </div>
   );
 }
@@ -42,5 +30,4 @@ export default function PageTitle({ title, subtitle = "", action }) {
 PageTitle.propTypes = {
   title: PropTypes.string.isRequired,
   subtitle: PropTypes.string,
-  action: PropTypes.node,
 };

@@ -151,11 +151,6 @@ export default function TicketQueue() {
             ? `${totalElements} ticket${totalElements === 1 ? "" : "s"} found.`
             : "Search, filter, and sort all support tickets."
         }
-        action={
-          <Button onClick={() => navigate(ROUTES.TICKET_NEW)}>
-            New Ticket
-          </Button>
-        }
       />
 
       <Card padding="sm">
