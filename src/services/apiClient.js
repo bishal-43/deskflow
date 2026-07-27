@@ -9,13 +9,13 @@ import { STORAGE_KEYS } from "@/constants/auth";
  * and error normalization (into `ApiError`) so pages/hooks never
  * talk to `fetch` directly.
  *
- * The base URL is configurable via the `VITE_API_BASE_URL` env var
+ * The base URL is configurable via the `VITE_API_URL` env var
  * (see `.env.example`) so it can point at different environments
  * without any code changes.
  */
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api/v1";
+  import.meta.env.VITE_API_URL || "http://localhost:8080/api/v1";
 
 /**
  * ApiError
