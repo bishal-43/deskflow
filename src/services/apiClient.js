@@ -92,24 +92,15 @@ async function request(path, { params, ...options } = {}) {
 
 export const apiClient = {
   get: (path, params) => request(path, { method: "GET", params }),
-  post: (path, body) =>
+  post: (path, data, options = {}) =>
     request(path, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-
-  /**
-   * POST with a multipart/form-data body. Used when the request
-   * includes file attachments alongside JSON fields.
-   * Pass a pre-built `FormData` instance as `body`.
-   */
-  postForm: (path, formData) =>
-    request(path, {
-      method: "POST",
-      // Do NOT set Content-Type here — the browser must set it with
-      // the correct boundary for multipart/form-data automatically.
-      body: formData,
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers,
+      },
+      body: JSON.stringify(data),
+      ...options,
     }),
 };
 
