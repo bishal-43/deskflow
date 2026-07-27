@@ -82,10 +82,21 @@ export default function FileUpload({
     event.target.value = "";
   };
 
+  const handleOpenPreview = (file, previewUrl, isImage) => {
+    if (isImage && previewUrl) {
+      // Open in-app lightbox for images
+      setLightbox({ src: previewUrl, name: file.name });
+    } else {
+      // Non-image files: open in a new browser tab
+      const url = URL.createObjectURL(file);
+      window.open(url, "_blank", "noopener,noreferrer");
+      URL.revokeObjectURL(url);
+    }
+  };
+
   return (
     <div className="file-upload">
       {label && <p className="file-upload__label">{label}</p>}
-
       <input
         ref={inputRef}
         id={id}
@@ -109,25 +120,13 @@ export default function FileUpload({
             const previewUrl = previewUrls.get(file);
             const isImage = isImageFile(file);
 
-            const handleOpenPreview = () => {
-              if (isImage && previewUrl) {
-                // Open in-app lightbox for images
-                setLightbox({ src: previewUrl, name: file.name });
-              } else {
-                // Non-image files: open in a new browser tab
-                const url = URL.createObjectURL(file);
-                window.open(url, "_blank", "noopener,noreferrer");
-                URL.revokeObjectURL(url);
-              }
-            };
-
             return (
               <li key={`${file.name}-${file.lastModified}-${index}`} className="file-upload__item">
                 {/* Clickable preview area: thumbnail/icon + filename */}
                 <button
                   type="button"
                   className="file-upload__preview-btn"
-                  onClick={handleOpenPreview}
+                  onClick={() => handleOpenPreview(file, previewUrl, isImage)}
                   title={isImage ? `Preview ${file.name}` : `Open ${file.name}`}
                   aria-label={isImage ? `Preview ${file.name}` : `Open ${file.name} in new tab`}
                 >
