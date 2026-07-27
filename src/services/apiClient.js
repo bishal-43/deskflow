@@ -1,4 +1,5 @@
 import { buildQueryString } from "@/utils/queryParams";
+import { STORAGE_KEYS } from "@/constants/auth";
 
 /**
  * apiClient
@@ -58,10 +59,22 @@ async function parseErrorBody(response) {
 async function request(path, { params, ...options } = {}) {
   const url = `${API_BASE_URL}${path}${buildQueryString(params)}`;
 
+  const token = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEYS.TOKEN) : null;
+  const tokenType = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEYS.TOKEN_TYPE) || "Bearer" : "Bearer";
+
+  const headers = {
+    Accept: "application/json",
+    ...options.headers,
+  };
+
+  if (token) {
+    headers.Authorization = `${tokenType} ${token}`;
+  }
+
   let response;
   try {
     response = await fetch(url, {
-      headers: { Accept: "application/json", ...options.headers },
+      headers,
       ...options,
     });
   } catch {
@@ -79,6 +92,16 @@ async function request(path, { params, ...options } = {}) {
 
 export const apiClient = {
   get: (path, params) => request(path, { method: "GET", params }),
+  post: (path, data, options = {}) =>
+    request(path, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers,
+      },
+      body: JSON.stringify(data),
+      ...options,
+    }),
 };
 
 export default apiClient;

@@ -5,7 +5,7 @@
   gap: var(--space-md);
   padding-bottom: var(--space-lg);
   margin-bottom: var(--space-lg);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 0.0625rem solid var(--color-border);
 }
 
 .ticket-queue-toolbar > * {
@@ -17,6 +17,19 @@
 .ticket-queue-toolbar > *:first-child {
   min-width: 13.75rem;
   flex: 2 1 13.75rem;
+}
+
+/* Large screens (≥80rem): all filters should fit on a single row if space allows */
+@media (min-width: 80rem) {
+  .ticket-queue-toolbar > * {
+    min-width: 6.875rem;
+    flex: 1 1 6.875rem;
+  }
+
+  .ticket-queue-toolbar > *:first-child {
+    min-width: 12.5rem;
+    flex: 1.8 1 12.5rem;
+  }
 }
 
 /* "Clear filters" link — no flex-grow, sits inline at natural width */
