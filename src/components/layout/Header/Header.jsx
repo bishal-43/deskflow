@@ -10,7 +10,7 @@ import "./Header.css";
  * Top bar shown inside `MainLayout`. Hosts the app title, hamburger toggle for mobile,
  * global theme toggle, user badge, and logout actions.
  */
-export default function Header({ onToggleSidebar = () => {} }) {
+export default function Header({ onToggleSidebar = () => {}, isSidebarOpen = false }) {
   const { theme, toggleTheme } = useTheme();
   const { user, role, logout } = useAuth();
 
@@ -27,8 +27,10 @@ export default function Header({ onToggleSidebar = () => {} }) {
           type="button"
           className="header__menu-btn"
           onClick={onToggleSidebar}
-          aria-label="Open menu"
-          title="Open menu"
+          aria-label={isSidebarOpen ? "Close menu" : "Open menu"}
+          aria-expanded={isSidebarOpen}
+          aria-controls="sidebar"
+          title={isSidebarOpen ? "Close menu" : "Open menu"}
         >
           <LuMenu size={20} aria-hidden="true" />
         </button>
@@ -41,6 +43,7 @@ export default function Header({ onToggleSidebar = () => {} }) {
           className="header__theme-toggle"
           onClick={toggleTheme}
           aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+          aria-pressed={theme === "dark"}
           title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
         >
           {theme === "light" ? <LuMoon size={18} aria-hidden="true" /> : <LuSun size={18} aria-hidden="true" />}
@@ -78,5 +81,6 @@ export default function Header({ onToggleSidebar = () => {} }) {
 
 Header.propTypes = {
   onToggleSidebar: PropTypes.func,
+  isSidebarOpen: PropTypes.bool,
 };
 

@@ -57,6 +57,15 @@
   letter-spacing: 0.06em;
 }
 
+/* Inline qualifier that overrides the uppercase/tracking of the section title */
+.ticket-submission-form__section-title--optional {
+  font-weight: var(--font-weight-regular);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
 .ticket-submission-form__section-hint {
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
@@ -174,6 +183,10 @@
   flex: 1;
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
+}
+
+.ticket-submission-form__required-indicator {
+  color: var(--color-danger);
 }
 
 /* ── Responsive ────────────────────────────────────────── */

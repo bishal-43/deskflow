@@ -181,15 +181,7 @@ export default function TicketSubmission() {
                 id="section-attachments"
               >
                 Attachments{" "}
-                <span
-                  style={{
-                    fontWeight: "var(--font-weight-regular)",
-                    textTransform: "none",
-                    letterSpacing: 0,
-                    color: "var(--color-text-secondary)",
-                    fontSize: "var(--font-size-xs)",
-                  }}
-                >
+                <span className="ticket-submission-form__section-title--optional">
                   (optional)
                 </span>
               </h2>
@@ -234,7 +226,7 @@ export default function TicketSubmission() {
           {/* ── Actions ─────────────────────────────────── */}
           <div className="ticket-submission-form__actions">
             <p className="ticket-submission-form__actions-hint">
-              Fields marked <span style={{ color: "var(--color-danger)" }}>*</span> are required.
+              Fields marked <span className="ticket-submission-form__required-indicator">*</span> are required.
             </p>
 
             <Button

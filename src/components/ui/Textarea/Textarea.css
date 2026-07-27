@@ -10,39 +10,26 @@
 
 .textarea-group__label {
   color: var(--color-text);
-
   font-size: var(--font-size-sm);
-
   font-weight: var(--font-weight-medium);
 }
 
 .textarea-group__required {
   margin-left: 0.125rem;
-
   color: var(--color-danger);
 }
 
 .textarea {
   width: 100%;
-
   padding: var(--space-md);
-
   border: 1px solid var(--color-border);
-
   border-radius: var(--radius-md);
-
   background: var(--color-surface);
-
   color: var(--color-text);
-
   font-family: inherit;
-
   font-size: var(--font-size-md);
-
   resize: vertical;
-
   min-height: 6rem;
-
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast);
@@ -54,17 +41,13 @@
 
 .textarea:focus {
   outline: none;
-
   border-color: var(--color-primary);
-
   box-shadow: 0 0 0 0.1875rem rgba(37, 99, 235, 0.15);
 }
 
 .textarea:disabled {
   cursor: not-allowed;
-
   background: var(--color-background);
-
   color: var(--color-text-secondary);
 }
 
@@ -74,6 +57,5 @@
 
 .textarea-group__error {
   color: var(--color-danger);
-
   font-size: var(--font-size-xs);
 }

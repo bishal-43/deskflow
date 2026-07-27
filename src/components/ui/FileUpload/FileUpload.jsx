@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { LuUpload, LuFile, LuX } from "react-icons/lu";
-
 import Button from "@/components/ui/Button";
 import ImageLightbox from "@/components/ui/ImageLightbox/ImageLightbox";
 import { formatFileSize } from "@/utils/formatters";
 import { isImageFile } from "@/utils/files";
-
 import "./FileUpload.css";
 
 /**
@@ -111,7 +109,7 @@ export default function FileUpload({
             const previewUrl = previewUrls.get(file);
             const isImage = isImageFile(file);
 
-            const handleOpen = () => {
+            const handleOpenPreview = () => {
               if (isImage && previewUrl) {
                 // Open in-app lightbox for images
                 setLightbox({ src: previewUrl, name: file.name });
@@ -129,7 +127,7 @@ export default function FileUpload({
                 <button
                   type="button"
                   className="file-upload__preview-btn"
-                  onClick={handleOpen}
+                  onClick={handleOpenPreview}
                   title={isImage ? `Preview ${file.name}` : `Open ${file.name}`}
                   aria-label={isImage ? `Preview ${file.name}` : `Open ${file.name} in new tab`}
                 >
@@ -163,7 +161,6 @@ export default function FileUpload({
       )}
 
       {error && <p className="file-upload__error">{error}</p>}
-
       {lightbox && (
         <ImageLightbox
           src={lightbox.src}
