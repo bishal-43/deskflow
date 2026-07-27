@@ -1,0 +1,169 @@
+# =============================================================================
+# frontend-ci.yml
+# DeskFlow Frontend – CI/CD Pipeline
+#
+# Trigger : push to the `staging` branch
+# Flow    :
+#   Job 1 – build-and-push
+#     • Checkout code
+#     • Build Docker image  (Node 20 → nginx)
+#     • Push to Docker Hub  (:staging  +  :sha-<short>)
+#
+#   Job 2 – deploy  (runs only after Job 1 succeeds)
+#     • SSH into EC2
+#     • Stop  & remove the running container
+#     • Remove the old image
+#     • Pull the new :staging image from Docker Hub
+#     • Run a fresh container
+#     • Prune any leftover dangling images
+#
+# Required GitHub Secrets (Settings → Secrets and variables → Actions):
+#   DOCKERHUB_USERNAME  – Docker Hub username
+#   DOCKERHUB_TOKEN     – Docker Hub access token  (Read & Write)
+#   VITE_API_URL        – Backend API base URL baked into the React bundle
+#   EC2_HOST            – EC2 public IP  e.g. 15.206.84.197
+#   EC2_USERNAME        – ubuntu
+#   EC2_SSH_KEY         – Full contents of your .pem private key
+#   EC2_PORT            – 22
+# =============================================================================
+
+name: Frontend CI/CD – Build, Push & Deploy
+
+on:
+  push:
+    branches:
+      - staging
+
+env:
+  IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/deskflow-frontend
+
+jobs:
+
+  # ===========================================================================
+  # Job 1 – Build the image and push to Docker Hub
+  # ===========================================================================
+  build-and-push:
+    name: Build & Push Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extract metadata (tags & labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=staging
+            type=sha,prefix=sha-,format=short
+
+      - name: Build & push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VITE_API_URL=${{ secrets.VITE_API_URL }}
+          cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache
+          cache-to:   type=registry,ref=${{ env.IMAGE_NAME }}:buildcache,mode=max
+
+      - name: Build summary
+        run: |
+          echo "### ✅ Image pushed to Docker Hub" >> $GITHUB_STEP_SUMMARY
+          echo "| Tag | Image |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| staging | \`${{ env.IMAGE_NAME }}:staging\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| sha     | \`${{ env.IMAGE_NAME }}:sha-${{ github.sha }}\` |" >> $GITHUB_STEP_SUMMARY
+
+  # ===========================================================================
+  # Job 2 – Deploy to EC2
+  # Runs only after Job 1 succeeds.
+  # Stops the old container, removes the old image, pulls the new one, runs it.
+  # ===========================================================================
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+    needs: build-and-push
+
+    steps:
+      - name: Check Secrets
+        run: |
+          echo "Host: '${{ secrets.EC2_HOST }}'"
+          echo "User: '${{ secrets.EC2_USERNAME }}'"
+          echo "Port: '${{ secrets.EC2_PORT }}'"
+          echo "Key Length: $(echo '${{ secrets.EC2_SSH_KEY }}' | wc -c)"
+
+      # Test only SSH first
+      - name: Test SSH Connection
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: ${{ secrets.EC2_PORT }}
+          timeout: 60s
+          command_timeout: 2m
+          debug: true
+          script: |
+            echo "SSH Connected Successfully"
+            whoami
+            hostname
+
+      # Run deployment only if SSH test passes
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: ${{ secrets.EC2_PORT }}
+          timeout: 60s
+          command_timeout: 10m
+          debug: true
+          script: |
+            set -e
+
+            echo "=========================================="
+            echo " DeskFlow Frontend – Deployment started"
+            echo "=========================================="
+
+            IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/deskflow-frontend:staging"
+
+            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login \
+              --username "${{ secrets.DOCKERHUB_USERNAME }}" \
+              --password-stdin
+
+            docker stop deskflow-frontend || true
+            docker rm deskflow-frontend || true
+            docker rmi "$IMAGE" || true
+
+            docker pull "$IMAGE"
+
+            docker run -d \
+              --name deskflow-frontend \
+              --restart unless-stopped \
+              -p 80:80 \
+              "$IMAGE"
+
+            docker image prune -f
+
+            docker ps
+
+            echo "Deployment completed successfully."
