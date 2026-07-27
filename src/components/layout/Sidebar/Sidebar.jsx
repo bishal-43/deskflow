@@ -1,9 +1,9 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import {
-  LuLayoutDashboard,
   LuUserCog,
   LuShieldCheck,
   LuTicket,
+  LuPlus,
 } from "react-icons/lu";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -15,16 +15,14 @@ import "./Sidebar.css";
  */
 const NAV_ITEMS_BY_ROLE = {
   employee: [
-    { to: ROUTES.EMPLOYEE_DASHBOARD, label: "Employee", icon: LuLayoutDashboard },
-    { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
+    { to: ROUTES.EMPLOYEE_DASHBOARD, label: "My Tickets", icon: LuTicket },
+    { to: ROUTES.EMPLOYEE_DASHBOARD + "?tab=new-ticket", label: "New Ticket", icon: LuPlus },
   ],
   agent: [
     { to: ROUTES.AGENT_DASHBOARD, label: "Agent", icon: LuUserCog },
-    { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
   ],
   admin: [
     { to: ROUTES.ADMIN_DASHBOARD, label: "Admin", icon: LuShieldCheck },
-    { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
   ],
 };
 
@@ -36,7 +34,20 @@ const NAV_ITEMS_BY_ROLE = {
  */
 export default function Sidebar() {
   const { role } = useAuth();
+  const location = useLocation();
   const navItems = NAV_ITEMS_BY_ROLE[role] || [];
+
+  const currentPath = location.pathname + location.search;
+
+  const isLinkActive = (to) => {
+    if (to.includes("?")) {
+      return currentPath === to;
+    }
+    if (to === ROUTES.EMPLOYEE_DASHBOARD) {
+      return location.pathname === to && !location.search.includes("tab=new-ticket");
+    }
+    return location.pathname === to;
+  };
 
   return (
     <aside className="sidebar">
@@ -49,8 +60,8 @@ export default function Sidebar() {
           <NavLink
             key={to}
             to={to}
-            className={({ isActive }) =>
-              isActive ? "sidebar__link sidebar__link--active" : "sidebar__link"
+            className={
+              isLinkActive(to) ? "sidebar__link sidebar__link--active" : "sidebar__link"
             }
           >
             <Icon className="sidebar__link-icon" aria-hidden="true" />
@@ -61,3 +72,4 @@ export default function Sidebar() {
     </aside>
   );
 }
+

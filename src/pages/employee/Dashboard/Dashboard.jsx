@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import PageTitle from "@/components/layout/PageTitle";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Card from "@/components/ui/Card";
 import Table from "@/components/ui/Table";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -8,97 +8,276 @@ import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import Loader from "@/components/ui/Loader";
 import { showToast } from "@/components/ui/Toast";
-import { fetchEmployeeTickets, createTicket } from "@/services/ticketService";
+import { fetchEmployeeTickets } from "@/services/ticketService";
+import { fetchCategories } from "@/services/categoryService";
+import { formatEnumLabel } from "@/utils/formatters";
+import { STATUS_OPTIONS, PRIORITY_OPTIONS, SORT_BY_OPTIONS, SORT_DIR_OPTIONS } from "@/constants/ticketOptions";
+import "./Dashboard.css";
 
-const PRIORITY_OPTIONS = [
-  { value: "low", label: "Low" },
-  { value: "medium", label: "Medium" },
-  { value: "high", label: "High" },
-];
-
-const COLUMNS = [
-  { key: "subject", header: "Subject" },
-  { key: "priority", header: "Priority", render: (value) => <StatusBadge status={value} /> },
-  { key: "status", header: "Status", render: (value) => <StatusBadge status={value} /> },
-];
+const USER_SEED_MAP = {
+  "u1000000-0000-0000-0000-000000000001": "Suresh Kumar",
+  "u1000000-0000-0000-0000-000000000002": "Ramesh Kumar",
+  "u1000000-0000-0000-0000-000000000003": "Diksha Rajpurohit",
+  "u1000000-0000-0000-0000-000000000004": "Priya Sharma"
+};
 
 export default function EmployeeDashboard() {
   const [tickets, setTickets] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [subject, setSubject] = useState("");
-  const [priority, setPriority] = useState("");
-  const [errors, setErrors] = useState({});
+  
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState("");
+  const [selectedPriority, setSelectedPriority] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedAssignee, setSelectedAssignee] = useState("");
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState("desc");
+  
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const activeTab = searchParams.get("tab") === "new-ticket" ? "new-ticket" : "my-tickets";
+
+  const setActiveTab = (tab) => {
+    setSearchParams(tab === "new-ticket" ? { tab: "new-ticket" } : {});
+  };
 
   useEffect(() => {
-    fetchEmployeeTickets().then((data) => {
-      setTickets(data);
-      setIsLoading(false);
-    });
+    let active = true;
+    Promise.all([fetchEmployeeTickets(), fetchCategories()])
+      .then(([ticketsData, catsData]) => {
+        if (active) {
+          setTickets(ticketsData || []);
+          setCategories(catsData || []);
+        }
+      })
+      .catch((err) => {
+        if (active) showToast.error(err.message || "Failed to load dashboard data.");
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
-    const nextErrors = {};
-    if (!subject.trim()) nextErrors.subject = "Subject is required.";
-    if (!priority) nextErrors.priority = "Please select a priority.";
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
-
-    setIsSubmitting(true);
-    const ticket = await createTicket({ subject, priority });
-    setTickets((current) => [ticket, ...current]);
-    setIsSubmitting(false);
-    setSubject("");
-    setPriority("");
-    showToast.success("Ticket submitted successfully.");
+  const getCategoryName = (catId) => {
+    const cat = categories.find((c) => c.id === catId);
+    if (!cat) return "General";
+    return formatEnumLabel(cat.name);
   };
+
+  const COLUMNS = [
+    {
+      key: "ticketNumber",
+      header: "ID",
+      render: (value) => <span className="employee-ticket-id">{value}</span>,
+    },
+    {
+      key: "title",
+      header: "SUBJECT",
+      render: (value, row) => (
+        <span
+          className="employee-ticket-subject-link"
+          onClick={() => navigate(`/tickets/${row.id}`)}
+        >
+          {value}
+        </span>
+      ),
+    },
+    {
+      key: "categoryId",
+      header: "CATEGORY",
+      render: (value) => getCategoryName(value),
+    },
+    {
+      key: "priority",
+      header: "PRIORITY",
+      render: (value) => <StatusBadge status={formatEnumLabel(value)} />,
+    },
+    {
+      key: "status",
+      header: "STATUS",
+      render: (value) => <StatusBadge status={formatEnumLabel(value)} />,
+    },
+  ];
+
+  const filteredTickets = tickets.filter((t) => {
+    // 1. Search Query
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const numMatch = t.ticketNumber?.toLowerCase().includes(q);
+      const titleMatch = t.title?.toLowerCase().includes(q);
+      const descMatch = t.description?.toLowerCase().includes(q);
+      if (!numMatch && !titleMatch && !descMatch) {
+        return false;
+      }
+    }
+
+    // 2. Status
+    if (selectedStatus) {
+      if (t.status?.toUpperCase() !== selectedStatus.toUpperCase()) {
+        return false;
+      }
+    }
+
+    // 3. Priority
+    if (selectedPriority) {
+      if (t.priority?.toUpperCase() !== selectedPriority.toUpperCase()) {
+        return false;
+      }
+    }
+
+    // 4. Category
+    if (selectedCategory) {
+      if (t.categoryId !== selectedCategory) {
+        return false;
+      }
+    }
+
+    // 5. Assignee
+    if (selectedAssignee.trim()) {
+      const q = selectedAssignee.toLowerCase();
+      const assigneeName = (t.assignedTo && USER_SEED_MAP[t.assignedTo]) 
+        ? USER_SEED_MAP[t.assignedTo].toLowerCase() 
+        : "";
+      if (!assigneeName.includes(q)) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+
+  // Client-side sorting
+  const sortedTickets = [...filteredTickets].sort((a, b) => {
+    let fieldA = a[sortBy];
+    let fieldB = b[sortBy];
+
+    if (sortBy === "createdAt" || sortBy === "updatedAt" || sortBy === "resolvedAt") {
+      fieldA = fieldA ? new Date(fieldA).getTime() : 0;
+      fieldB = fieldB ? new Date(fieldB).getTime() : 0;
+    } else {
+      fieldA = fieldA ? String(fieldA).toLowerCase() : "";
+      fieldB = fieldB ? String(fieldB).toLowerCase() : "";
+    }
+
+    if (fieldA < fieldB) return sortOrder === "asc" ? -1 : 1;
+    if (fieldA > fieldB) return sortOrder === "asc" ? 1 : -1;
+    return 0;
+  });
 
   return (
     <>
-      <PageTitle
-        title="Employee Dashboard"
-        subtitle="Track your support tickets and raise new requests."
-      />
+      <div className="employee-dashboard-header">
+        <div className="page-title" style={{ marginBottom: 0 }}>
+          <h1 className="page-title__heading">
+            {activeTab === "new-ticket" ? "New Ticket" : "My Tickets"}
+          </h1>
+          <p className="page-title__subtitle">
+            {activeTab === "new-ticket"
+              ? "Submit a new request to the helpdesk team."
+              : "Everything you've submitted, and where it stands."}
+          </p>
+        </div>
 
-      <div className="dashboard-grid">
-        <Card title="Raise a ticket">
-          <form onSubmit={handleSubmit} className="ticket-form">
-            <Input
-              id="subject"
-              label="Subject"
-              placeholder="e.g. Laptop won't turn on"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              error={errors.subject}
-              required
-            />
+        {activeTab === "my-tickets" && (
+          <Button size="sm" onClick={() => setActiveTab("new-ticket")}>
+            New Ticket
+          </Button>
+        )}
+      </div>
 
-            <Select
-              id="priority"
-              label="Priority"
-              value={priority}
-              onChange={(e) => setPriority(e.target.value)}
-              options={PRIORITY_OPTIONS}
-              error={errors.priority}
-              required
-            />
+      <div className="employee-tab-content">
+        {activeTab === "my-tickets" ? (
+          <Card padding="sm">
+            <div className="employee-dashboard-filters">
+              <div className="employee-filter-field">
+                <Input
+                  id="search-filter"
+                  label="Search"
+                  placeholder="Search by ticket #, title, or desc"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <div className="employee-filter-field">
+                <Select
+                  id="status-filter"
+                  label="Status"
+                  value={selectedStatus}
+                  onChange={(e) => setSelectedStatus(e.target.value)}
+                  options={STATUS_OPTIONS}
+                  placeholder="All statuses"
+                />
+              </div>
+              <div className="employee-filter-field">
+                <Select
+                  id="priority-filter"
+                  label="Priority"
+                  value={selectedPriority}
+                  onChange={(e) => setSelectedPriority(e.target.value)}
+                  options={PRIORITY_OPTIONS}
+                  placeholder="All priorities"
+                />
+              </div>
+              <div className="employee-filter-field">
+                <Select
+                  id="category-filter"
+                  label="Category"
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  options={categories.map((c) => ({ value: c.id, label: c.name }))}
+                  placeholder="All categories"
+                />
+              </div>
+              <div className="employee-filter-field">
+                <Input
+                  id="assignee-filter"
+                  label="Assignee"
+                  placeholder="Filter by assignee..."
+                  value={selectedAssignee}
+                  onChange={(e) => setSelectedAssignee(e.target.value)}
+                />
+              </div>
+              <div className="employee-filter-field">
+                <Select
+                  id="sort-by"
+                  label="Sort by"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  options={SORT_BY_OPTIONS}
+                />
+              </div>
+              <div className="employee-filter-field">
+                <Select
+                  id="sort-dir"
+                  label="Order"
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(e.target.value)}
+                  options={SORT_DIR_OPTIONS}
+                />
+              </div>
+            </div>
 
-            <Button type="submit" disabled={isSubmitting} fullWidth>
-              {isSubmitting ? "Submitting..." : "Submit ticket"}
-            </Button>
-          </form>
-        </Card>
-
-        <Card title="My tickets" padding="sm">
-          {isLoading ? (
-            <Loader label="Loading your tickets..." />
-          ) : (
-            <Table columns={COLUMNS} data={tickets} emptyMessage="You have no tickets yet." />
-          )}
-        </Card>
+            {isLoading ? (
+              <Loader label="Loading your tickets..." />
+            ) : (
+              <Table
+                columns={COLUMNS}
+                data={sortedTickets}
+                emptyMessage="You have no tickets yet."
+              />
+            )}
+          </Card>
+        ) : (
+          <div>new tickets</div>
+        )}
       </div>
     </>
   );
 }
+
+

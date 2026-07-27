@@ -11,13 +11,6 @@
 import apiClient from "@/services/apiClient";
 import { delayWithValue as delay } from "@/utils/delay";
 
-let nextId = 4;
-
-const employeeTickets = [
-  { id: 1, subject: "Laptop screen flickering", priority: "high", status: "In Progress" },
-  { id: 2, subject: "Access request: Design folder", priority: "low", status: "Pending" },
-  { id: 3, subject: "VPN connection drops", priority: "medium", status: "Resolved" },
-];
 
 const agentTickets = [
   { id: 101, subject: "Password reset for M. Rao", requester: "Meera Rao", priority: "high", status: "Open" },
@@ -42,15 +35,20 @@ const recentActivity = [
 
 
 /** Fetch the current user's tickets (Employee dashboard). */
-export function fetchEmployeeTickets() {
-  return delay([...employeeTickets]);
+export async function fetchEmployeeTickets() {
+  const payload = await apiClient.get("/tickets");
+  return Array.isArray(payload) ? payload : (payload.content ?? []);
 }
 
 /** Create a new ticket on behalf of the current employee. */
 export function createTicket({ subject, priority }) {
-  const ticket = { id: nextId++, subject, priority, status: "Pending" };
-  employeeTickets.unshift(ticket);
-  return delay(ticket, 300);
+  return apiClient.post("/tickets", {
+    title: subject,
+    description: subject,
+    priority: priority.toUpperCase(),
+    status: "OPEN",
+    categoryId: "e0e0e0e0-e0e0-e0e0-e0e0-e0e0-e0e0-e0e0e0e0e0e0" // Default GENERAL category
+  });
 }
 
 /** Fetch tickets assigned to the current agent. */
@@ -150,3 +148,19 @@ export async function fetchTickets({
 export function fetchTicketById(ticketId) {
   return apiClient.get(`${TICKETS_ENDPOINT}/${ticketId}`);
 }
+
+/** Fetch comments for a single ticket. */
+export function fetchTicketComments(ticketId) {
+  return apiClient.get(`${TICKETS_ENDPOINT}/${ticketId}/comments`);
+}
+
+/** Post a new comment (or reply) on a ticket. */
+export function createTicketComment(ticketId, commentData) {
+  return apiClient.post(`${TICKETS_ENDPOINT}/${ticketId}/comments`, commentData);
+}
+
+/** Fetch activity timeline/audit log for a single ticket. */
+export function fetchTicketActivities(ticketId) {
+  return apiClient.get(`${TICKETS_ENDPOINT}/${ticketId}/activities`);
+}
+
