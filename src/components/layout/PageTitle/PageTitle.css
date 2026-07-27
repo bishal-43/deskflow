@@ -2,6 +2,17 @@
   margin-bottom: var(--space-xl);
 }
 
+.page-title__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.page-title__action {
+  flex-shrink: 0;
+}
+
 .page-title__heading {
   font-size: var(--font-size-xxl);
 
