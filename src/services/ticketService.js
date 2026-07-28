@@ -202,7 +202,7 @@ export function submitTicket(fields, files = []) {
     new Blob([JSON.stringify(fields)], { type: "application/json" })
   );
 
-  files.forEach((file) => formData.append("attachments", file));
+  files.forEach((file) => formData.append("files", file));
 
   return apiClient.postForm(TICKETS_ENDPOINT, formData);
 }
