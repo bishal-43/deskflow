@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AgentTicketTable from "@/components/agent/AgentTicketTable/AgentTicketTable";
+import Button from "@/components/ui/Button";
 import { useTicketList } from "@/hooks/useTicketList";
 import { fetchMyTickets } from "@/services/ticketService";
 import { fetchCategories } from "@/services/categoryService";
 import { formatEnumLabel } from "@/utils/formatters";
+import { ROUTES } from "@/constants/routes";
 import "./Dashboard.css";
 
 /**
@@ -13,6 +16,8 @@ import "./Dashboard.css";
  * Click any row to open the ticket detail.
  */
 export default function AgentDashboard() {
+  const navigate = useNavigate();
+
   const {
     tickets,
     page,
@@ -55,6 +60,13 @@ export default function AgentDashboard() {
           <h1 className="my-tickets__title">My Tickets</h1>
           <p className="my-tickets__subtitle">{subtitle}</p>
         </div>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => navigate(ROUTES.TICKET_NEW)}
+        >
+          New Ticket
+        </Button>
       </div>
 
       <div className="my-tickets__surface">
