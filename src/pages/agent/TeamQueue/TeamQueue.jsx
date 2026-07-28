@@ -1,17 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import PageTitle from "@/components/layout/PageTitle";
-import Card from "@/components/ui/Card";
-import Table from "@/components/ui/Table";
-import StatusBadge from "@/components/ui/StatusBadge";
-import Select from "@/components/ui/Select";
-import Button from "@/components/ui/Button";
-import Loader from "@/components/ui/Loader";
-import Pagination from "@/components/ui/Pagination";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LuSlidersHorizontal, LuChevronDown, LuCheck, LuUsers, LuX } from "react-icons/lu";
+import AgentTicketTable from "@/components/agent/AgentTicketTable/AgentTicketTable";
 import { useTeamQueue } from "@/hooks/useTeamQueue";
+import { assignTicketToAgent } from "@/services/ticketService";
 import { fetchCategories } from "@/services/categoryService";
-import { formatEnumLabel, formatSlaCountdown } from "@/utils/formatters";
-import { ROUTES } from "@/constants/routes";
+import { showToast } from "@/components/ui/Toast";
+import { formatEnumLabel } from "@/utils/formatters";
 import { SORT_BY_OPTIONS, SORT_DIR_OPTIONS } from "@/constants/ticketOptions";
 import "./TeamQueue.css";
 
@@ -19,15 +13,13 @@ import "./TeamQueue.css";
  * TeamQueue
  *
  * Displays all tickets belonging to the authenticated agent's team.
- * The backend resolves the team from the JWT automatically — no
- * teamId parameter is sent for the AGENT role.
- *
- * Supports server-side pagination and sorting. Provides loading,
- * empty, and error states consistent with the rest of the app.
+ * Supports:
+ *   - Sort & filter popover
+ *   - Row selection with checkboxes
+ *   - Contextual bulk-assign action bar
+ *   - Live SLA countdown
  */
 export default function TeamQueue() {
-  const navigate = useNavigate();
-
   const {
     tickets,
     page,
@@ -35,154 +27,280 @@ export default function TeamQueue() {
     totalElements,
     isLoading,
     error,
+    updatingIds,
+    changeStatus,
     sortBy,
     setSortBy,
     sortDir,
     setSortDir,
     setPage,
     retry,
+    setTickets,
   } = useTeamQueue();
 
-  // Category UUID → display name map, same approach as TicketQueue
   const [categoryNameById, setCategoryNameById] = useState(new Map());
 
+  // ── Sort/filter popover ────────────────────────────────────────
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterRef = useRef(null);
+
   useEffect(() => {
-    fetchCategories().then((cats) => {
-      const map = new Map();
-      cats.forEach((c) => map.set(String(c.id), formatEnumLabel(c.name)));
-      setCategoryNameById(map);
+    let isCancelled = false;
+    async function loadCategories() {
+      try {
+        const cats = await fetchCategories();
+        if (isCancelled) return;
+        const map = new Map();
+        cats.forEach((c) => map.set(String(c.id), formatEnumLabel(c.name)));
+        setCategoryNameById(map);
+      } catch {
+        // non-critical
+      }
+    }
+    loadCategories();
+    return () => { isCancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!filterOpen) return;
+    function handleOutside(e) {
+      if (filterRef.current && !filterRef.current.contains(e.target)) {
+        setFilterOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [filterOpen]);
+
+  // ── Row selection ──────────────────────────────────────────────
+  const [selectedIds, setSelectedIds] = useState(new Set());
+
+  // Clear selection on page change
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [page]);
+
+  const handleToggleRow = useCallback((id) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
     });
   }, []);
 
-  const columns = useMemo(
-    () => [
-      {
-        key: "ticketNumber",
-        header: "ID",
-        render: (value) => (
-          <span className="team-queue__ticket-number">{value || "—"}</span>
-        ),
-      },
-      {
-        key: "title",
-        header: "Subject",
-        render: (value, row) => (
-          <button
-            type="button"
-            className="team-queue__subject-link"
-            onClick={() => navigate(`${ROUTES.TICKETS}/${row.id}`)}
-          >
-            {value || "—"}
-          </button>
-        ),
-      },
-      {
-        key: "categoryId",
-        header: "Category",
-        render: (value) => {
-          const name = value ? categoryNameById.get(String(value)) : null;
-          return name ? (
-            <span className="team-queue__category">{name}</span>
-          ) : "—";
-        },
-      },
-      {
-        key: "priority",
-        header: "Priority",
-        render: (value) =>
-          value ? <StatusBadge status={formatEnumLabel(value)} /> : "—",
-      },
-      {
-        key: "status",
-        header: "Status",
-        render: (value) =>
-          value ? <StatusBadge status={formatEnumLabel(value)} /> : "—",
-      },
-      {
-        key: "slaDueAt",
-        header: "SLA",
-        render: (value) => {
-          const { label, breached } = formatSlaCountdown(value);
-          return (
-            <span
-              className={
-                breached
-                  ? "team-queue__sla team-queue__sla--breached"
-                  : "team-queue__sla"
-              }
-            >
-              {label}
-            </span>
-          );
-        },
-      },
-      {
-        key: "assignedTo",
-        header: "Assignee",
-        render: (value) =>
-          value ? (
-            value
-          ) : (
-            <span className="team-queue__unassigned">Unassigned</span>
-          ),
-      },
-    ],
-    [navigate, categoryNameById]
-  );
+  const handleToggleAll = useCallback(() => {
+    setSelectedIds((prev) => {
+      const allIds = tickets.map((t) => t.id);
+      const allSelected = allIds.every((id) => prev.has(id));
+      return allSelected ? new Set() : new Set(allIds);
+    });
+  }, [tickets]);
 
-  const subtitle = isLoading || error
-    ? "All tickets assigned to agents in your team."
-    : `${totalElements} ticket${totalElements === 1 ? "" : "s"} in your team's queue.`;
+  const clearSelection = useCallback(() => setSelectedIds(new Set()), []);
+
+  // ── Bulk assign ────────────────────────────────────────────────
+  // Team agents intentionally empty — pending GET /api/v1/users/team-members
+  // endpoint for the AGENT role. Wire in once the backend exposes it.
+  const teamAgents = [];
+
+  const [assignTo, setAssignTo] = useState("");
+  const [isAssigning, setIsAssigning] = useState(false);
+
+  const handleBulkAssign = useCallback(async () => {
+    if (!assignTo || selectedIds.size === 0) return;
+
+    setIsAssigning(true);
+    const selected = tickets.filter((t) => selectedIds.has(t.id));
+
+    const results = await Promise.allSettled(
+      selected.map((t) => assignTicketToAgent(t, assignTo))
+    );
+
+    const succeeded = results.filter((r) => r.status === "fulfilled").length;
+    const failed = results.length - succeeded;
+
+    if (succeeded > 0) {
+      const updatedTickets = results
+        .filter((r) => r.status === "fulfilled")
+        .map((r) => r.value);
+      setTickets((prev) =>
+        prev.map((t) => {
+          const updated = updatedTickets.find((u) => u.id === t.id);
+          return updated ? { ...t, ...updated } : t;
+        })
+      );
+      showToast.success(`${succeeded} ticket${succeeded === 1 ? "" : "s"} assigned.`);
+    }
+    if (failed > 0) {
+      showToast.error(`${failed} ticket${failed === 1 ? "" : "s"} could not be assigned.`);
+    }
+
+    setIsAssigning(false);
+    clearSelection();
+    setAssignTo("");
+  }, [assignTo, selectedIds, tickets, setTickets, clearSelection]);
+
+  // ── Derived ────────────────────────────────────────────────────
+  const openCount = tickets.filter(
+    (t) => t.status === "OPEN" || t.status === "IN_PROGRESS" || t.status === "TRIAGED"
+  ).length;
+
+  const activeFilterLabel = (() => {
+    const sortLabel = SORT_BY_OPTIONS.find((o) => o.value === sortBy)?.label ?? sortBy;
+    const dirLabel = SORT_DIR_OPTIONS.find((o) => o.value === sortDir)?.label ?? sortDir;
+    return `${sortLabel} · ${dirLabel}`;
+  })();
+
+  const hasSelection = selectedIds.size > 0;
 
   return (
-    <>
-      <PageTitle title="Team Queue" subtitle={subtitle} />
+    <div className="team-queue">
 
-      <Card padding="sm">
-        <div className="team-queue-toolbar">
-          <Select
-            id="tq-sort-by"
-            label="Sort by"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            options={SORT_BY_OPTIONS}
-            fullWidth={false}
-          />
+      {/* ── Page header ───────────────────────── */}
+      <div className="team-queue__header">
+        <div>
+          <h1 className="team-queue__title">Team Queue</h1>
+          <p className="team-queue__subtitle">
+            {isLoading || error
+              ? "All tickets assigned to agents in your team."
+              : `${totalElements} ticket${totalElements === 1 ? "" : "s"} · ${openCount} open`}
+          </p>
+        </div>
+      </div>
 
-          <Select
-            id="tq-sort-dir"
-            label="Order"
-            value={sortDir}
-            onChange={(e) => setSortDir(e.target.value)}
-            options={SORT_DIR_OPTIONS}
-            fullWidth={false}
-          />
+      {/* ── Table surface ─────────────────────── */}
+      <div className="team-queue__surface">
+
+        {/* Contextual action bar — visible when rows are selected */}
+        {hasSelection && (
+          <div className="team-queue__action-bar" role="toolbar" aria-label="Bulk actions">
+            <span className="team-queue__selection-count">
+              {selectedIds.size} selected
+            </span>
+
+            <div className="team-queue__action-bar-right">
+              <div className="team-queue__assign-group">
+                <LuUsers size={14} className="team-queue__assign-icon" aria-hidden="true" />
+                <select
+                  className="team-queue__assign-select"
+                  value={assignTo}
+                  onChange={(e) => setAssignTo(e.target.value)}
+                  disabled={isAssigning}
+                  aria-label="Select agent to assign"
+                >
+                  <option value="">Assign to…</option>
+                  {teamAgents.map((a) => (
+                    <option key={a.id} value={a.id}>{a.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                className="team-queue__assign-btn"
+                onClick={handleBulkAssign}
+                disabled={!assignTo || isAssigning}
+              >
+                {isAssigning ? "Assigning…" : "Assign"}
+              </button>
+
+              <button
+                type="button"
+                className="team-queue__clear-btn"
+                onClick={clearSelection}
+                aria-label="Clear selection"
+              >
+                <LuX size={13} aria-hidden="true" />
+                <span>Clear</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Toolbar — always visible */}
+        <div className="team-queue__toolbar">
+          <span className="team-queue__toolbar-title">All tickets</span>
+
+          <div className="team-queue__filter-wrap" ref={filterRef}>
+            <button
+              type="button"
+              className={`team-queue__filter-btn${filterOpen ? " team-queue__filter-btn--open" : ""}`}
+              onClick={() => setFilterOpen((v) => !v)}
+              aria-haspopup="true"
+              aria-expanded={filterOpen}
+            >
+              <LuSlidersHorizontal size={14} aria-hidden="true" />
+              <span>Sort &amp; filter</span>
+              <LuChevronDown
+                size={13}
+                aria-hidden="true"
+                className={`team-queue__filter-chevron${filterOpen ? " team-queue__filter-chevron--open" : ""}`}
+              />
+            </button>
+
+            {filterOpen && (
+              <div className="team-queue__filter-popover" role="dialog" aria-label="Sort and filter options">
+                <p className="team-queue__filter-section-label">Sort by</p>
+                <div className="team-queue__filter-options">
+                  {SORT_BY_OPTIONS.map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      className={`team-queue__filter-option${sortBy === o.value ? " team-queue__filter-option--active" : ""}`}
+                      onClick={() => setSortBy(o.value)}
+                    >
+                      {sortBy === o.value && <LuCheck size={13} aria-hidden="true" />}
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="team-queue__filter-divider" />
+
+                <p className="team-queue__filter-section-label">Order</p>
+                <div className="team-queue__filter-options">
+                  {SORT_DIR_OPTIONS.map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      className={`team-queue__filter-option${sortDir === o.value ? " team-queue__filter-option--active" : ""}`}
+                      onClick={() => setSortDir(o.value)}
+                    >
+                      {sortDir === o.value && <LuCheck size={13} aria-hidden="true" />}
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="team-queue__filter-divider" />
+                <p className="team-queue__filter-active-label">{activeFilterLabel}</p>
+              </div>
+            )}
+          </div>
         </div>
 
-        {isLoading ? (
-          <Loader label="Loading team tickets..." />
-        ) : error ? (
-          <div className="team-queue-error">
-            <p>{error}</p>
-            <Button variant="outline" size="sm" onClick={retry}>
-              Retry
-            </Button>
-          </div>
-        ) : (
-          <>
-            <Table
-              columns={columns}
-              data={tickets}
-              emptyMessage="No tickets in your team's queue."
-            />
-            <Pagination
-              page={page}
-              totalPages={totalPages}
-              onPageChange={setPage}
-            />
-          </>
-        )}
-      </Card>
-    </>
+        {/* Table */}
+        <AgentTicketTable
+          tickets={tickets}
+          isLoading={isLoading}
+          error={error}
+          updatingIds={updatingIds}
+          categoryNameById={categoryNameById}
+          page={page}
+          totalPages={totalPages}
+          emptyMessage="No tickets in your team's queue."
+          loadingLabel="Loading team tickets…"
+          showAssignee
+          showCheckboxes
+          selectedIds={selectedIds}
+          onToggleRow={handleToggleRow}
+          onToggleAll={handleToggleAll}
+          changeStatus={changeStatus}
+          onPageChange={setPage}
+          onRetry={retry}
+        />
+      </div>
+
+    </div>
   );
 }

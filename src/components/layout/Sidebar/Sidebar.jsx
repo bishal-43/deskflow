@@ -22,7 +22,6 @@ const NAV_ITEMS_BY_ROLE = {
   agent: [
     { to: ROUTES.AGENT_TEAM_QUEUE, label: "Team Queue", icon: LuUsers },
     { to: ROUTES.AGENT_DASHBOARD, label: "My Tickets", icon: LuUserCog },
-    { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
   ],
   admin: [
     { to: ROUTES.ADMIN_DASHBOARD, label: "Admin", icon: LuShieldCheck },

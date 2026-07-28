@@ -1,55 +1,34 @@
-/* Ticket number — monospaced, secondary tone, matches Team Queue */
-.my-tickets__ticket-number {
-  font-family: var(--font-mono, monospace);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-}
-
-/* Clickable subject — looks like text, behaves like a link */
-.my-tickets__subject-link {
-  background: none;
-  border: none;
-  padding: 0;
-  margin: 0;
-  cursor: pointer;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text);
-  text-align: left;
-  transition: color var(--transition-fast);
-}
-
-.my-tickets__subject-link:hover {
-  color: var(--color-primary);
-}
-
-/* Category label — plain text, secondary tone */
-.my-tickets__category {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-}
-
-/* SLA countdown — neutral by default, danger when breached */
-.my-tickets__sla {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-}
-
-.my-tickets__sla--breached {
-  color: var(--color-danger);
-  font-weight: var(--font-weight-semibold);
-}
-
-/* Error state — consistent with team queue and ticket queue */
-.my-tickets__error {
+.my-tickets {
   display: flex;
   flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.my-tickets__header {
+  display: flex;
   align-items: flex-start;
-  gap: var(--space-md);
-  padding: var(--space-lg) 0;
+  justify-content: space-between;
+}
+
+.my-tickets__title {
+  font-size: 1.625rem;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  margin: 0 0 0.25rem;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.my-tickets__subtitle {
+  font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.my-tickets__surface {
+  background: var(--color-surface);
+  border: 0.0625rem solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
 }

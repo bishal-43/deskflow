@@ -188,3 +188,50 @@ export async function fetchMyTickets({
   const payload = await apiClient.get(`${TICKETS_ENDPOINT}/my`, { page, size, sortBy, sortDir });
   return normalizeTicketPage(payload);
 }
+
+/**
+ * Update the status of a ticket in-place.
+ *
+ * The backend's `PUT /tickets/{id}` requires the full ticket body, so
+ * we merge the new status with the existing ticket fields to avoid
+ * accidentally clearing any values.
+ *
+ * Roles: AGENT, ADMIN
+ *
+ * @param {object} ticket  - The current ticket object from state.
+ * @param {string} newStatus - One of the valid Status enum values.
+ * @returns {Promise<TicketResponse>} The updated ticket from the backend.
+ */
+export function updateTicketStatus(ticket, newStatus) {
+  return apiClient.put(`${TICKETS_ENDPOINT}/${ticket.id}`, {
+    title: ticket.title,
+    description: ticket.description,
+    priority: ticket.priority,
+    status: newStatus,
+    categoryId: ticket.categoryId,
+    assignedTo: ticket.assignedTo ?? null,
+  });
+}
+
+/**
+ * Assign a ticket to an agent via the full update endpoint.
+ *
+ * Uses `PUT /tickets/{id}` (AGENT + ADMIN) with the full ticket body,
+ * merging in the new assignedTo UUID while keeping all other fields
+ * unchanged. This is the agent-accessible path — the ADMIN-only
+ * `PATCH /tickets/{id}/assign` endpoint is a separate concern.
+ *
+ * @param {object} ticket     - The current ticket object from state.
+ * @param {string|null} agentId - UUID of the agent to assign, or null to unassign.
+ * @returns {Promise<TicketResponse>} The updated ticket from the backend.
+ */
+export function assignTicketToAgent(ticket, agentId) {
+  return apiClient.put(`${TICKETS_ENDPOINT}/${ticket.id}`, {
+    title: ticket.title,
+    description: ticket.description,
+    priority: ticket.priority,
+    status: ticket.status,
+    categoryId: ticket.categoryId,
+    assignedTo: agentId ?? null,
+  });
+}
