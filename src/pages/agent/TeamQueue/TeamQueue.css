@@ -1,0 +1,77 @@
+.team-queue-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-md);
+  padding-bottom: var(--space-lg);
+  margin-bottom: var(--space-lg);
+  border-bottom: 0.0625rem solid var(--color-border);
+}
+
+.team-queue-toolbar > * {
+  min-width: 10rem;
+  flex: 1 1 10rem;
+  max-width: 14rem;
+}
+
+/* Ticket number — monospaced, secondary tone */
+.team-queue__ticket-number {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+/* Clickable subject — same pattern as My Tickets */
+.team-queue__subject-link {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+  text-align: left;
+  transition: color var(--transition-fast);
+}
+
+.team-queue__subject-link:hover {
+  color: var(--color-primary);
+}
+
+/* Category label */
+.team-queue__category {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+/* SLA countdown */
+.team-queue__sla {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.team-queue__sla--breached {
+  color: var(--color-danger);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Unassigned placeholder */
+.team-queue__unassigned {
+  color: var(--color-text-secondary);
+  font-style: italic;
+  font-size: var(--font-size-sm);
+}
+
+.team-queue-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-lg) 0;
+  color: var(--color-text-secondary);
+}

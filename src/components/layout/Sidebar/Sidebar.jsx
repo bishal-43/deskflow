@@ -4,6 +4,7 @@ import {
   LuUserCog,
   LuShieldCheck,
   LuTicket,
+  LuUsers,
 } from "react-icons/lu";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -19,7 +20,8 @@ const NAV_ITEMS_BY_ROLE = {
     { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
   ],
   agent: [
-    { to: ROUTES.AGENT_DASHBOARD, label: "Agent", icon: LuUserCog },
+    { to: ROUTES.AGENT_TEAM_QUEUE, label: "Team Queue", icon: LuUsers },
+    { to: ROUTES.AGENT_DASHBOARD, label: "My Tickets", icon: LuUserCog },
     { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
   ],
   admin: [

@@ -58,3 +58,41 @@ export function formatFileSize(bytes) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+/**
+ * formatSlaCountdown
+ *
+ * Returns a concise SLA time display given an ISO/datetime due value:
+ *   - Positive remaining → "2d 4h", "3h 12m", "45m", "< 1m"
+ *   - Already breached   → "Breached" (negative remaining time)
+ *   - No value           → "—"
+ *
+ * Callers can use the returned `breached` flag to apply a danger
+ * color without re-parsing the value.
+ *
+ * @param {string|null} value - ISO datetime string from the backend (slaDueAt)
+ * @returns {{ label: string, breached: boolean }}
+ *
+ * @example
+ * const { label, breached } = formatSlaCountdown(ticket.slaDueAt);
+ */
+export function formatSlaCountdown(value) {
+  if (!value) return { label: "—", breached: false };
+
+  const due = new Date(value);
+  if (Number.isNaN(due.getTime())) return { label: "—", breached: false };
+
+  const diffMs = due.getTime() - Date.now();
+
+  if (diffMs <= 0) return { label: "Breached", breached: true };
+
+  const totalMinutes = Math.floor(diffMs / 60_000);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+
+  if (days > 0) return { label: `${days}d ${hours}h`, breached: false };
+  if (hours > 0) return { label: `${hours}h ${minutes}m`, breached: false };
+  if (minutes > 0) return { label: `${minutes}m`, breached: false };
+  return { label: "< 1m", breached: false };
+}

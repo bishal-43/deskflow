@@ -58,7 +58,7 @@ export default function TicketQueue() {
 
   const categoryNameById = useMemo(() => {
     const map = new Map();
-    categories.forEach((cat) => map.set(cat.id, cat.name));
+    categories.forEach((cat) => map.set(String(cat.id), formatEnumLabel(cat.name)));
     return map;
   }, [categories]);
 
@@ -69,7 +69,10 @@ export default function TicketQueue() {
       {
         key: "categoryId",
         header: "Category",
-        render: (value) => categoryNameById.get(value) || "—",
+        render: (value, row) => {
+          const name = value ? categoryNameById.get(String(value)) : null;
+          return name || "—";
+        },
       },
       {
         key: "priority",

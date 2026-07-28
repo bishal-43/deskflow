@@ -7,6 +7,7 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import Login from "@/pages/auth/Login";
 import EmployeeDashboard from "@/pages/employee/Dashboard";
 import AgentDashboard from "@/pages/agent/Dashboard";
+import AgentTeamQueue from "@/pages/agent/TeamQueue";
 import AdminDashboard from "@/pages/admin/Dashboard";
 import TicketQueue from "@/pages/tickets/TicketQueue";
 import TicketDetail from "@/pages/tickets/TicketDetail";
@@ -70,6 +71,15 @@ export default function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={["agent"]}>
               <AgentDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path={ROUTES.AGENT_TEAM_QUEUE}
+          element={
+            <ProtectedRoute allowedRoles={["agent"]}>
+              <AgentTeamQueue />
             </ProtectedRoute>
           }
         />

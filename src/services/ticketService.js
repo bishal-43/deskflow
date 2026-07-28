@@ -150,3 +150,41 @@ export async function fetchTickets({
 export function fetchTicketById(ticketId) {
   return apiClient.get(`${TICKETS_ENDPOINT}/${ticketId}`);
 }
+
+/**
+ * Fetch a page of team tickets from the backend.
+ *
+ * Calls `GET /tickets/team` which behaves differently by role:
+ *   - AGENT: backend resolves the team automatically from the JWT; no teamId needed.
+ *   - ADMIN: teamId must be supplied.
+ *
+ * Params match the documented contract: `teamId` (ADMIN only), `page`,
+ * `size`, `sortBy`, `sortDir`.
+ */
+export async function fetchTeamTickets({
+  teamId = "",
+  page = 0,
+  size = 10,
+  sortBy = "createdAt",
+  sortDir = "desc",
+} = {}) {
+  const params = { page, size, sortBy, sortDir };
+  if (teamId) params.teamId = teamId;
+
+  const payload = await apiClient.get(`${TICKETS_ENDPOINT}/team`, params);
+  return normalizeTicketPage(payload);
+}
+
+/**
+ * Fetch all tickets directly assigned to the authenticated agent.
+ * Calls `GET /tickets/my` (AGENT role only).
+ */
+export async function fetchMyTickets({
+  page = 0,
+  size = 10,
+  sortBy = "createdAt",
+  sortDir = "desc",
+} = {}) {
+  const payload = await apiClient.get(`${TICKETS_ENDPOINT}/my`, { page, size, sortBy, sortDir });
+  return normalizeTicketPage(payload);
+}
