@@ -10,7 +10,7 @@
 
 import apiClient from "@/services/apiClient";
 import { delayWithValue as delay } from "@/utils/delay";
-import DEFAULT_CATEGORY_ID from "@/constants/validation";
+import { DEFAULT_CATEGORY_ID } from "@/constants/validation";
 
 
 const agentTickets = [
