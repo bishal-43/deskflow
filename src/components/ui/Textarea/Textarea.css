@@ -3,22 +3,18 @@
   flex-direction: column;
   gap: var(--space-sm);
 }
-
 .textarea-group--full {
   width: 100%;
 }
-
 .textarea-group__label {
   color: var(--color-text);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
 }
-
 .textarea-group__required {
   margin-left: 0.125rem;
   color: var(--color-danger);
 }
-
 .textarea {
   width: 100%;
   padding: var(--space-md);
@@ -34,27 +30,22 @@
     border-color var(--transition-fast),
     box-shadow var(--transition-fast);
 }
-
 .textarea::placeholder {
   color: var(--color-text-secondary);
 }
-
 .textarea:focus {
   outline: none;
   border-color: var(--color-primary);
   box-shadow: 0 0 0 0.1875rem rgba(37, 99, 235, 0.15);
 }
-
 .textarea:disabled {
   cursor: not-allowed;
   background: var(--color-background);
   color: var(--color-text-secondary);
 }
-
 .textarea--error {
   border-color: var(--color-danger);
 }
-
 .textarea-group__error {
   color: var(--color-danger);
   font-size: var(--font-size-xs);

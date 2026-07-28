@@ -47,24 +47,20 @@ export function useTicketSubmissionForm() {
   // Load categories on mount
   useEffect(() => {
     let isCancelled = false;
-    setIsLoadingCategories(true);
 
-    fetchCategories()
-      .then((data) => {
-        if (!isCancelled) {
-          setCategories(data);
-        }
-      })
-      .catch(() => {
-        if (!isCancelled) {
-          setCategories([]);
-        }
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setIsLoadingCategories(false);
-        }
-      });
+    async function loadCategories() {
+      setIsLoadingCategories(true);
+      try {
+        const data = await fetchCategories();
+        if (!isCancelled) setCategories(data);
+      } catch {
+        if (!isCancelled) setCategories([]);
+      } finally {
+        if (!isCancelled) setIsLoadingCategories(false);
+      }
+    }
+
+    loadCategories();
 
     return () => {
       isCancelled = true;

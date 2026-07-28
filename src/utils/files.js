@@ -31,13 +31,19 @@ export function isImageFile(file) {
  * @returns {{ accepted: File[], error: string|null }}
  */
 export function validateNewFiles(newFiles, existingFiles) {
+  // Single pass over existingFiles: capture both count and cumulative size
+  // so we don't iterate the array twice.
+  let runningTotal = 0;
+  for (const { size } of existingFiles) {
+    runningTotal += size;
+  }
+
   if (existingFiles.length + newFiles.length > MAX_FILES) {
     return { accepted: [], error: `You can attach up to ${MAX_FILES} files.` };
   }
 
   const accepted = [];
   const rejected = [];
-  let runningTotal = existingFiles.reduce((sum, file) => sum + file.size, 0);
 
   newFiles.forEach((file) => {
     if (!hasExtension(file, ALLOWED_EXTENSIONS)) {
