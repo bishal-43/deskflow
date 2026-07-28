@@ -51,6 +51,8 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
+            VITE_APP_ENV=${{ github.ref_name == 'main' && 'production' || 'staging' }}
+            VITE_API_BASE_URL=${{ secrets.VITE_API_URL }}
             VITE_API_URL=${{ secrets.VITE_API_URL }}
           cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache
           cache-to: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache,mode=max

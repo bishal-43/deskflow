@@ -9,13 +9,33 @@ import { STORAGE_KEYS } from "@/constants/auth";
  * and error normalization (into `ApiError`) so pages/hooks never
  * talk to `fetch` directly.
  *
- * The base URL is configurable via the `VITE_API_BASE_URL` env var
- * (see `.env.example`) so it can point at different environments
- * without any code changes.
+ * The base URL is configurable via environment variables so the same
+ * frontend build can target different backends for staging and production.
+ * Supported names include `VITE_API_BASE_URL`, `VITE_API_URL`, plus
+ * branch/environment-specific variants such as `VITE_API_BASE_URL_STAGING`
+ * or `VITE_API_BASE_URL_PRODUCTION`.
  */
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL;
+function getApiBaseUrl() {
+  const environmentName = (import.meta.env.VITE_APP_ENV || import.meta.env.MODE || "development")
+    .toLowerCase();
+
+  const branchSpecificCandidates = [
+    import.meta.env[`VITE_API_BASE_URL_${environmentName.toUpperCase()}`],
+    import.meta.env[`VITE_API_BASE_URL_${environmentName}`],
+    import.meta.env[`VITE_API_URL_${environmentName.toUpperCase()}`],
+    import.meta.env[`VITE_API_URL_${environmentName}`],
+  ];
+
+  return (
+    branchSpecificCandidates.find(Boolean) ||
+    import.meta.env.VITE_API_BASE_URL ||
+    import.meta.env.VITE_API_URL ||
+    "http://localhost:8080/api/v1"
+  );
+}
+
+const API_BASE_URL = getApiBaseUrl();
 
 /**
  * ApiError
