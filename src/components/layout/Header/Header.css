@@ -109,7 +109,7 @@
   color: var(--color-danger);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 47.9375rem) {
   .header {
     padding: 0 var(--space-md);
   }
@@ -128,7 +128,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 30rem) {
   .header__title {
     font-size: var(--font-size-lg);
   }

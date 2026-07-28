@@ -209,6 +209,8 @@ export default function TicketQueue() {
                 type="button"
                 className="ticket-queue-clear-btn"
                 onClick={handleClearFilters}
+                aria-label="Clear all active filters"
+                title="Clear all active filters"
               >
                 Clear filters
               </button>

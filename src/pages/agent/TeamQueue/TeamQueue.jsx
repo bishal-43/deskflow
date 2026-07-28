@@ -223,6 +223,8 @@ export default function TeamQueue() {
                 className="team-queue__assign-btn"
                 onClick={handleBulkAssign}
                 disabled={!assignTo || isAssigning}
+                aria-label={isAssigning ? "Assigning selected tickets…" : "Assign selected tickets to chosen agent"}
+                title="Assign selected tickets"
               >
                 {isAssigning ? "Assigning…" : "Assign"}
               </button>
@@ -251,6 +253,8 @@ export default function TeamQueue() {
               onClick={() => setFilterOpen((v) => !v)}
               aria-haspopup="true"
               aria-expanded={filterOpen}
+              aria-label="Sort and filter options"
+              title="Sort and filter"
             >
               <LuSlidersHorizontal size={14} aria-hidden="true" />
               <span>Sort &amp; filter</span>
@@ -271,6 +275,8 @@ export default function TeamQueue() {
                       type="button"
                       className={`team-queue__filter-option${sortBy === o.value ? " team-queue__filter-option--active" : ""}`}
                       onClick={() => setSortBy(o.value)}
+                      aria-pressed={sortBy === o.value}
+                      aria-label={`Sort by ${o.label}`}
                     >
                       {sortBy === o.value && <LuCheck size={13} aria-hidden="true" />}
                       {o.label}
@@ -288,6 +294,8 @@ export default function TeamQueue() {
                       type="button"
                       className={`team-queue__filter-option${sortDir === o.value ? " team-queue__filter-option--active" : ""}`}
                       onClick={() => setSortDir(o.value)}
+                      aria-pressed={sortDir === o.value}
+                      aria-label={`Order ${o.label}`}
                     >
                       {sortDir === o.value && <LuCheck size={13} aria-hidden="true" />}
                       {o.label}
