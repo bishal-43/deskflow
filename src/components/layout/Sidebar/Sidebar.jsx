@@ -1,10 +1,12 @@
 import { NavLink } from "react-router-dom";
+import PropTypes from "prop-types";
 import {
   LuLayoutDashboard,
   LuUserCog,
   LuShieldCheck,
   LuTicket,
   LuUsers,
+  LuX,
 } from "react-icons/lu";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -35,30 +37,53 @@ const NAV_ITEMS_BY_ROLE = {
  * Primary application navigation shown inside `MainLayout`.
  * Filters links according to the authenticated user's role.
  */
-export default function Sidebar() {
+export default function Sidebar({ isOpen = false, onClose = () => {} }) {
   const { role } = useAuth();
   const navItems = NAV_ITEMS_BY_ROLE[role] || [];
 
   return (
-    <aside className="sidebar">
-      <div className="sidebar__logo">
-        <h1>DeskFlow</h1>
-      </div>
-
-      <nav className="sidebar__nav">
-        {navItems.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              isActive ? "sidebar__link sidebar__link--active" : "sidebar__link"
-            }
+    <>
+      <div
+        className={`sidebar-backdrop ${isOpen ? "sidebar-backdrop--visible" : ""}`}
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <aside className={`sidebar ${isOpen ? "sidebar--open" : ""}`}>
+        <div className="sidebar__header">
+          <div className="sidebar__logo">
+            <h1>DeskFlow</h1>
+          </div>
+          <button
+            type="button"
+            className="sidebar__close-btn"
+            onClick={onClose}
+            aria-label="Close menu"
           >
-            <Icon className="sidebar__link-icon" aria-hidden="true" />
-            <span>{label}</span>
-          </NavLink>
-        ))}
-      </nav>
-    </aside>
+            <LuX size={20} aria-hidden="true" />
+          </button>
+        </div>
+
+        <nav className="sidebar__nav">
+          {navItems.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={onClose}
+              className={({ isActive }) =>
+                isActive ? "sidebar__link sidebar__link--active" : "sidebar__link"
+              }
+            >
+              <Icon className="sidebar__link-icon" aria-hidden="true" />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+    </>
   );
 }
+
+Sidebar.propTypes = {
+  isOpen: PropTypes.bool,
+  onClose: PropTypes.func,
+};

@@ -1,0 +1,123 @@
+/* =========================================================
+   ImageLightbox
+   Full-screen image preview overlay rendered into <body>
+   via a React portal.
+   ========================================================= */
+
+/* ── Backdrop ─────────────────────────────────────────── */
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(4px);
+
+  padding: var(--space-xl);
+
+  animation: lightbox-in var(--transition-fast) both;
+}
+
+@keyframes lightbox-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── Close button ─────────────────────────────────────── */
+
+.lightbox__close {
+  position: absolute;
+  top: var(--space-lg);
+  right: var(--space-lg);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 2.5rem;
+  height: 2.5rem;
+
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.lightbox__close:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.lightbox__close:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ── Content wrapper ──────────────────────────────────── */
+
+.lightbox__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+
+  /* Prevent the image from overflowing the viewport */
+  max-width: min(90vw, 75rem);
+  max-height: 90vh;
+
+  animation: lightbox-scale-in var(--transition-fast) both;
+}
+
+@keyframes lightbox-scale-in {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ── Image ────────────────────────────────────────────── */
+
+.lightbox__image {
+  display: block;
+  max-width: 100%;
+  max-height: calc(90vh - 3rem); /* leave room for the filename */
+  width: auto;
+  height: auto;
+
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+
+  object-fit: contain;
+}
+
+/* ── Filename caption ─────────────────────────────────── */
+
+.lightbox__filename {
+  font-size: var(--font-size-sm);
+  color: rgba(255, 255, 255, 0.7);
+  text-align: center;
+
+  /* Truncate very long names */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
