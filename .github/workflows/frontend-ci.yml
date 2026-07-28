@@ -2,7 +2,7 @@
 # frontend-ci.yml
 # DeskFlow Frontend – CI/CD Pipeline
 #
-# Trigger : push to the `staging` branch
+# Trigger : push to the `staging` branch  (+ manual workflow_dispatch)
 # Flow    :
 #   Job 1 – build-and-push
 #     • Checkout code
@@ -33,6 +33,10 @@ on:
   push:
     branches:
       - staging
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/deskflow-frontend
@@ -80,9 +84,11 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
+            VITE_APP_ENV=${{ github.ref_name == 'main' && 'production' || 'staging' }}
+            VITE_API_BASE_URL=${{ secrets.VITE_API_URL }}
             VITE_API_URL=${{ secrets.VITE_API_URL }}
           cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache
-          cache-to:   type=registry,ref=${{ env.IMAGE_NAME }}:buildcache,mode=max
+          cache-to: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache,mode=max
 
       - name: Build summary
         run: |
@@ -110,7 +116,6 @@ jobs:
           echo "Port: '${{ secrets.EC2_PORT }}'"
           echo "Key Length: $(echo '${{ secrets.EC2_SSH_KEY }}' | wc -c)"
 
-      # Test only SSH first
       - name: Test SSH Connection
         uses: appleboy/ssh-action@v1.2.2
         with:
@@ -121,12 +126,12 @@ jobs:
           timeout: 60s
           command_timeout: 2m
           debug: true
+          script_stop: true
           script: |
             echo "SSH Connected Successfully"
             whoami
             hostname
 
-      # Run deployment only if SSH test passes
       - name: Deploy to EC2
         uses: appleboy/ssh-action@v1.2.2
         with:
@@ -137,6 +142,7 @@ jobs:
           timeout: 60s
           command_timeout: 10m
           debug: true
+          script_stop: true
           script: |
             set -e
 

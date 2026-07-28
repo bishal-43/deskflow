@@ -17,7 +17,7 @@ name: Security & Code-Quality CI
 on:
   push:
     branches:
-      - staging
+      - staging2
 
  
 
