@@ -142,8 +142,8 @@ export default function AgentTicketTable({
                   : null;
                 const { label: slaLabel, breached, warning } = formatSlaCountdown(ticket.slaDueAt);
                 const slaMod = breached ? "breached" : warning ? "warning" : "ok";
-                const hue = getAvatarHue(ticket.assignedTo);
-                const initials = getInitials(ticket.assignedTo);
+                const hue = getAvatarHue(ticket.assignedToName ?? ticket.assignedTo);
+                const initials = getInitials(ticket.assignedToName ?? ticket.assignedTo);
                 const isUpdating = updatingIds.has(ticket.id);
                 const isSelected = selectedIds?.has(ticket.id) ?? false;
 
@@ -223,9 +223,11 @@ export default function AgentTicketTable({
                           <span
                             className="att__avatar"
                             style={{ "--hue": hue }}
-                            title={String(ticket.assignedTo)}
+                            title={ticket.assignedToName ?? String(ticket.assignedTo)}
                           >
-                            {initials}
+                            {ticket.assignedToName
+                              ? getInitials(ticket.assignedToName)
+                              : initials}
                           </span>
                         ) : (
                           <span className="att__dim">—</span>

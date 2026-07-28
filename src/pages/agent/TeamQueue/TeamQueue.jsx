@@ -3,6 +3,7 @@ import { LuSlidersHorizontal, LuChevronDown, LuCheck, LuUsers, LuX } from "react
 import AgentTicketTable from "@/components/agent/AgentTicketTable/AgentTicketTable";
 import { useTeamQueue } from "@/hooks/useTeamQueue";
 import { assignTicketToAgent } from "@/services/ticketService";
+import { fetchMyTeamMembers } from "@/services/userService";
 import { fetchCategories } from "@/services/categoryService";
 import { showToast } from "@/components/ui/Toast";
 import { formatEnumLabel } from "@/utils/formatters";
@@ -99,9 +100,26 @@ export default function TeamQueue() {
   const clearSelection = useCallback(() => setSelectedIds(new Set()), []);
 
   // ── Bulk assign ────────────────────────────────────────────────
-  // Team agents intentionally empty — pending GET /api/v1/users/team-members
-  // endpoint for the AGENT role. Wire in once the backend exposes it.
-  const teamAgents = [];
+  const [teamAgents, setTeamAgents] = useState([]);
+
+  useEffect(() => {
+    let isCancelled = false;
+    async function loadTeamMembers() {
+      try {
+        const members = await fetchMyTeamMembers();
+        if (isCancelled) return;
+        if (Array.isArray(members) && members.length > 0) {
+          setTeamAgents(members.map((m) => ({ id: String(m.id), label: m.fullName })));
+        }
+      } catch (err) {
+        if (!isCancelled) {
+          console.error("[TeamQueue] Failed to load team members:", err?.message ?? err);
+        }
+      }
+    }
+    loadTeamMembers();
+    return () => { isCancelled = true; };
+  }, []);
 
   const [assignTo, setAssignTo] = useState("");
   const [isAssigning, setIsAssigning] = useState(false);
@@ -117,7 +135,7 @@ export default function TeamQueue() {
     );
 
     const succeeded = results.filter((r) => r.status === "fulfilled").length;
-    const failed = results.length - succeeded;
+    const failed = results.filter((r) => r.status === "rejected");
 
     if (succeeded > 0) {
       const updatedTickets = results
@@ -131,8 +149,13 @@ export default function TeamQueue() {
       );
       showToast.success(`${succeeded} ticket${succeeded === 1 ? "" : "s"} assigned.`);
     }
-    if (failed > 0) {
-      showToast.error(`${failed} ticket${failed === 1 ? "" : "s"} could not be assigned.`);
+    if (failed.length > 0) {
+      const reason = failed[0]?.reason?.message || "Could not assign the selected tickets.";
+      showToast.error(
+        succeeded > 0
+          ? `${failed.length} ticket${failed.length === 1 ? "" : "s"} could not be assigned.`
+          : reason
+      );
     }
 
     setIsAssigning(false);
@@ -188,7 +211,7 @@ export default function TeamQueue() {
                   disabled={isAssigning}
                   aria-label="Select agent to assign"
                 >
-                  <option value="">Assign to…</option>
+                  <option value="">Assign to</option>
                   {teamAgents.map((a) => (
                     <option key={a.id} value={a.id}>{a.label}</option>
                   ))}

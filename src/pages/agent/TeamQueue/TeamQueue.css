@@ -42,7 +42,7 @@
   justify-content: space-between;
   gap: var(--space-md);
   padding: 0.625rem var(--space-lg);
-  background: var(--color-secondary);
+  background: var(--color-primary);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   animation: tq-bar-in 0.15s ease;
 }
@@ -55,7 +55,7 @@
 .team-queue__selection-count {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
-  color: #f8fafc;
+  color: #fff;
   white-space: nowrap;
 }
 
@@ -69,23 +69,22 @@
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  background: rgba(255, 255, 255, 0.08);
-  border: 0.0625rem solid rgba(255, 255, 255, 0.15);
+  background: #fff;
+  border: none;
   border-radius: var(--radius-md);
   padding: 0 0.625rem;
 }
 
 .team-queue__assign-icon {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--color-text-secondary);
   flex-shrink: 0;
 }
 
 .team-queue__assign-select {
-  appearance: none;
-  -webkit-appearance: none;
-  background: transparent;
+  appearance: auto;
+  background: #fff;
   border: none;
-  color: #f8fafc;
+  color: var(--color-text);
   font-size: var(--font-size-sm);
   font-family: inherit;
   font-weight: var(--font-weight-medium);
@@ -95,11 +94,6 @@
   outline: none;
 }
 
-.team-queue__assign-select option {
-  background: var(--color-secondary);
-  color: var(--color-text);
-}
-
 .team-queue__assign-select:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -107,8 +101,8 @@
 
 .team-queue__assign-btn {
   padding: 0.375rem 0.875rem;
-  background: var(--color-primary);
-  color: #fff;
+  background: #fff;
+  color: var(--color-primary);
   border: none;
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
@@ -120,7 +114,7 @@
 }
 
 .team-queue__assign-btn:hover:not(:disabled) {
-  background: var(--color-primary-hover);
+  background: rgba(255, 255, 255, 0.9);
 }
 
 .team-queue__assign-btn:disabled {
@@ -134,9 +128,9 @@
   gap: 0.3rem;
   padding: 0.375rem 0.625rem;
   background: transparent;
-  border: 0.0625rem solid rgba(255, 255, 255, 0.2);
+  border: 0.0625rem solid rgba(255, 255, 255, 0.5);
   border-radius: var(--radius-md);
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(255, 255, 255, 0.9);
   font-size: var(--font-size-xs);
   font-family: inherit;
   cursor: pointer;
@@ -145,7 +139,7 @@
 }
 
 .team-queue__clear-btn:hover {
-  border-color: rgba(255, 255, 255, 0.4);
+  border-color: #fff;
   color: #fff;
 }
 

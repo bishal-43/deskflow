@@ -76,15 +76,19 @@ async function parseErrorBody(response) {
   }
 }
 
-async function request(path, { params, ...options } = {}) {
+async function request(path, { params, headers: callerHeaders = {}, ...options } = {}) {
   const url = `${API_BASE_URL}${path}${buildQueryString(params)}`;
 
   const token = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEYS.TOKEN) : null;
-  const tokenType = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEYS.TOKEN_TYPE) || "Bearer" : "Bearer";
+  const tokenType = typeof window !== "undefined"
+    ? localStorage.getItem(STORAGE_KEYS.TOKEN_TYPE) || "Bearer"
+    : "Bearer";
 
+  // Build headers once — caller headers first, then auth override so the
+  // Authorization header is never accidentally clobbered by a spread.
   const headers = {
     Accept: "application/json",
-    ...options.headers,
+    ...callerHeaders,
   };
 
   if (token) {
@@ -94,8 +98,8 @@ async function request(path, { params, ...options } = {}) {
   let response;
   try {
     response = await fetch(url, {
-      headers,
-      ...options,
+      ...options,       // method, body, etc. — no headers key here
+      headers,          // always last so Authorization is never overwritten
     });
   } catch {
     throw new ApiError("Could not reach the server. Check your connection and try again.");
@@ -103,11 +107,51 @@ async function request(path, { params, ...options } = {}) {
 
   if (!response.ok) {
     const { message, fieldErrors } = await parseErrorBody(response);
-    throw new ApiError(message, { status: response.status, fieldErrors });
+    const friendlyMessage = getFriendlyMessage(response.status, message);
+
+    // On 401 with a stored token, the token has expired.
+    // Clear auth state and redirect to login after a short delay so the
+    // user sees the "session expired" message before being redirected.
+    if (response.status === 401 && typeof window !== "undefined") {
+      const hasToken = !!localStorage.getItem(STORAGE_KEYS.TOKEN);
+      if (hasToken) {
+        Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key));
+        setTimeout(() => window.location.replace("/login"), 2000);
+      }
+    }
+
+    throw new ApiError(friendlyMessage, { status: response.status, fieldErrors });
   }
 
   if (response.status === 204) return null;
   return response.json();
+}
+
+/**
+ * Maps an HTTP status code to a clean user-facing message.
+ * Falls back to the raw backend message only for unexpected statuses.
+ */
+function getFriendlyMessage(status, rawMessage) {
+  switch (status) {
+    case 401:
+      return "Your session has expired. Please log out and log back in.";
+    case 403:
+      return "You don't have permission to perform this action.";
+    case 404:
+      return "The requested resource was not found.";
+    case 409:
+      return "This action conflicts with the current state. Please refresh and try again.";
+    case 422:
+      return "The request could not be processed. Please check your input and try again.";
+    case 500:
+    case 502:
+    case 503:
+      return "Something went wrong on the server. Please try again in a moment.";
+    default:
+      // For 400 validation errors, the backend message is usually meaningful
+      // (e.g. "Title is required") — pass it through.
+      return rawMessage || "An unexpected error occurred. Please try again.";
+  }
 }
 
 export const apiClient = {
