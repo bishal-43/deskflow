@@ -190,3 +190,30 @@
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
+
+.sla-routing__input-number {
+  width: 5rem;
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.sla-routing__actions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.sla-routing__text-center {
+  text-align: center;
+}
+
+.sla-routing__padding-lg {
+  padding: var(--space-lg);
+}
+
+.sla-routing__margin-bottom-md {
+  margin-bottom: var(--space-md);
+}
+
+.sla-routing__bold {
+  font-weight: var(--font-weight-semibold);
+}
+

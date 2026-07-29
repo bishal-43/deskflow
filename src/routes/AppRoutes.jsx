@@ -49,7 +49,7 @@ function TicketsRoute() {
     return <Navigate to={ROUTES.AGENT_DASHBOARD} replace />;
   }
   if (role === "admin") {
-    return <Navigate to={ROUTES.ADMIN_DASHBOARD} replace />;
+    return <Navigate to={ROUTES.ADMIN_SETTINGS_SLA_ROUTING} replace />;
   }
 
   return <TicketQueue />;
@@ -101,11 +101,7 @@ export default function AppRoutes() {
 
         <Route
           path={ROUTES.ADMIN_DASHBOARD}
-          element={
-            <ProtectedRoute allowedRoles={["admin"]}>
-              <AdminDashboard />
-            </ProtectedRoute>
-          }
+          element={<Navigate to={ROUTES.ADMIN_SETTINGS_SLA_ROUTING} replace />}
         />
 
         {/* Admin Settings nested routes */}
@@ -119,7 +115,7 @@ export default function AppRoutes() {
         >
           <Route
             index
-            element={<Navigate to={ROUTES.ADMIN_SETTINGS_TEAMS_AGENTS} replace />}
+            element={<Navigate to={ROUTES.ADMIN_SETTINGS_SLA_ROUTING} replace />}
           />
           <Route
             path="sla-routing"
@@ -146,7 +142,7 @@ export default function AppRoutes() {
         {/* Legacy redirect for old Configuration page bookmarking */}
         <Route
           path="/admin/configuration"
-          element={<Navigate to={ROUTES.ADMIN_SETTINGS_TEAMS_AGENTS} replace />}
+          element={<Navigate to={ROUTES.ADMIN_SETTINGS_SLA_ROUTING} replace />}
         />
 
         <Route

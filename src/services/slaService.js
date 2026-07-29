@@ -1,73 +1,28 @@
 import apiClient from "./apiClient";
 
-const SLA_ENDPOINT = "/sla-policies";
-
-const DEFAULT_SLA_POLICIES = [
-  {
-    id: "sla-urgent",
-    priority: "URGENT",
-    responseTimeHours: 1,
-    resolutionTimeHours: 4,
-    escalationTimeHours: 2,
-    autoEscalation: true,
-  },
-  {
-    id: "sla-high",
-    priority: "HIGH",
-    responseTimeHours: 4,
-    resolutionTimeHours: 24,
-    escalationTimeHours: 12,
-    autoEscalation: true,
-  },
-  {
-    id: "sla-medium",
-    priority: "MEDIUM",
-    responseTimeHours: 8,
-    resolutionTimeHours: 72,
-    escalationTimeHours: 36,
-    autoEscalation: false,
-  },
-  {
-    id: "sla-low",
-    priority: "LOW",
-    responseTimeHours: 24,
-    resolutionTimeHours: 120,
-    escalationTimeHours: 60,
-    autoEscalation: false,
-  },
-];
+const SLA_RULES_ENDPOINT = "/admin/sla-rules";
 
 /**
- * fetchSlaPolicies
+ * fetchSlaRules
  *
- * Fetches SLA policies from the backend. Falls back to mock data if backend routes do not exist.
+ * Fetches all SLA rules from the backend.
+ * GET /api/v1/admin/sla-rules
  *
- * @returns {Promise<object[]>} List of SLA policies.
+ * @returns {Promise<object[]>} List of SLA rules.
  */
-export async function fetchSlaPolicies() {
-  try {
-    const data = await apiClient.get(SLA_ENDPOINT);
-    return data || DEFAULT_SLA_POLICIES;
-  } catch {
-    // Return mock data for testing since backend routes do not yet exist
-    return [...DEFAULT_SLA_POLICIES];
-  }
+export function fetchSlaRules() {
+  return apiClient.get(SLA_RULES_ENDPOINT);
 }
 
 /**
- * updateSlaPolicy
+ * updateSlaRules
  *
- * Updates an SLA policy on the backend. Simulates success locally if backend is missing.
+ * Updates all SLA rules on the backend.
+ * PUT /api/v1/admin/sla-rules
  *
- * @param {string} id - SLA Policy ID
- * @param {object} policyData - `{ responseTimeHours, resolutionTimeHours, escalationTimeHours, autoEscalation }`
- * @returns {Promise<object>} The updated policy.
+ * @param {object[]} rules - Array of all SLA rules.
+ * @returns {Promise<object>} The update response.
  */
-export async function updateSlaPolicy(id, policyData) {
-  try {
-    return await apiClient.put(`${SLA_ENDPOINT}/${id}`, policyData);
-  } catch {
-    // Simulate backend response
-    return { id, ...policyData };
-  }
+export function updateSlaRules(rules) {
+  return apiClient.put(SLA_RULES_ENDPOINT, rules);
 }

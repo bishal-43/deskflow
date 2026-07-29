@@ -2,11 +2,15 @@ import { useState, useEffect } from "react";
 import { LuClock, LuTag, LuSettings, LuInfo, LuCircleAlert } from "react-icons/lu";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
+import Modal from "@/components/ui/Modal";
 import * as teamService from "@/services/teamService";
 import * as categoryService from "@/services/categoryService";
 import * as routingService from "@/services/routingService";
+import * as slaService from "@/services/slaService";
 import { showToast } from "@/components/ui/Toast";
 import "./SlaRouting.css";
+
+const SLA_PRIORITY_ORDER = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 
 export default function SlaRouting() {
   const [teams, setTeams] = useState([]);
@@ -23,6 +27,32 @@ export default function SlaRouting() {
   const [selectedTeam, setSelectedTeam] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [isSavingCategory, setIsSavingCategory] = useState(false);
+
+  // SLA Rules state
+  const [slaRules, setSlaRules] = useState([]);
+  const [isSlaLoading, setIsSlaLoading] = useState(true);
+  const [isSlaSaving, setIsSlaSaving] = useState(false);
+  const [slaError, setSlaError] = useState("");
+  const [editingRowId, setEditingRowId] = useState(null);
+  const [editResponseHours, setEditResponseHours] = useState("");
+  const [editResolutionHours, setEditResolutionHours] = useState("");
+
+  const fetchSlaData = async () => {
+    setIsSlaLoading(true);
+    setSlaError("");
+    try {
+      const data = await slaService.fetchSlaRules();
+      const sortedSla = (data || []).sort((a, b) => {
+        return SLA_PRIORITY_ORDER.indexOf(a.priority) - SLA_PRIORITY_ORDER.indexOf(b.priority);
+      });
+      setSlaRules(sortedSla);
+    } catch (err) {
+      console.error("Failed to load SLA rules:", err);
+      setSlaError(err.message || "Failed to load SLA rules.");
+    } finally {
+      setIsSlaLoading(false);
+    }
+  };
 
   const loadInitialData = async () => {
     setIsLoading(true);
@@ -53,6 +83,8 @@ export default function SlaRouting() {
     } finally {
       setIsLoading(false);
     }
+
+    await fetchSlaData();
   };
 
   const loadTeamCategory = async (teamId) => {
@@ -102,6 +134,59 @@ export default function SlaRouting() {
     }
   };
 
+  const startEditing = (rule) => {
+    setEditingRowId(rule.id);
+    setEditResponseHours(rule.responseTimeHours);
+    setEditResolutionHours(rule.resolutionTimeHours);
+  };
+
+  const cancelEditing = () => {
+    setEditingRowId(null);
+    setEditResponseHours("");
+    setEditResolutionHours("");
+  };
+
+  const handleSaveSla = async (ruleId) => {
+    const responseVal = parseInt(editResponseHours, 10);
+    const resolutionVal = parseInt(editResolutionHours, 10);
+
+    if (isNaN(responseVal) || responseVal <= 0) {
+      showToast.error("First Response Time must be a positive integer.");
+      return;
+    }
+    if (isNaN(resolutionVal) || resolutionVal <= 0) {
+      showToast.error("Resolution Time must be a positive integer.");
+      return;
+    }
+    if (resolutionVal < responseVal) {
+      showToast.error("Resolution Time must be greater than or equal to Response Time.");
+      return;
+    }
+
+    setIsSlaSaving(true);
+    try {
+      const updatedRules = slaRules.map((rule) => {
+        if (rule.id === ruleId) {
+          return {
+            ...rule,
+            responseTimeHours: responseVal,
+            resolutionTimeHours: resolutionVal,
+          };
+        }
+        return rule;
+      });
+
+      await slaService.updateSlaRules(updatedRules);
+      showToast.success("SLA rules updated successfully.");
+      cancelEditing();
+      await fetchSlaData();
+    } catch (err) {
+      showToast.error(err.message || "Failed to update SLA rules.");
+    } finally {
+      setIsSlaSaving(false);
+    }
+  };
+
   return (
     <div className="sla-routing">
       <div className="sla-routing__header">
@@ -143,7 +228,6 @@ export default function SlaRouting() {
               <tbody>
                 {teams.map((team) => {
                   const assignedCat = teamCategories[team.id];
-                  const hasErr = categoryLoadErrors[team.id];
                   return (
                     <tr key={team.id}>
                       <td style={{ fontWeight: "600" }}>{team.name}</td>
@@ -176,14 +260,109 @@ export default function SlaRouting() {
         )}
       </Card>
 
-      {/* Placeholders for Missing SLA APIs */}
+      {/* SLA priority configuration & escalation rules */}
       <div className="sla-routing__grid">
         <Card title="SLA Priority Configuration">
-          <div className="sla-routing__placeholder-box">
-            <LuClock className="sla-routing__placeholder-icon" />
-            <h4>Backend API not yet available.</h4>
-            <p>Setup custom response and resolution targets per priority tier.</p>
-          </div>
+          <p className="sla-routing__desc">
+            Setup response and resolution targets in hours per priority tier.
+          </p>
+
+          {slaError ? (
+            <div className="sla-routing__callout-error sla-routing__margin-bottom-md">
+              <LuCircleAlert />
+              <span>{slaError}</span>
+            </div>
+          ) : isSlaLoading ? (
+            <div className="sla-routing__text-center sla-routing__padding-lg">Loading SLA rules...</div>
+          ) : slaRules.length === 0 ? (
+            <div className="sla-routing__text-center sla-routing__padding-lg" style={{ color: "var(--color-text-secondary)" }}>
+              No SLA rules found.
+            </div>
+          ) : (
+            <div className="sla-routing__table-wrapper">
+              <table className="sla-routing__table">
+                <thead>
+                  <tr>
+                    <th>Priority</th>
+                    <th>Response (Hrs)</th>
+                    <th>Resolution (Hrs)</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {slaRules.map((rule) => {
+                    const isEditing = editingRowId === rule.id;
+                    return (
+                      <tr key={rule.id}>
+                        <td className="sla-routing__bold">{rule.priority}</td>
+                        <td>
+                          {isEditing ? (
+                            <input
+                              type="number"
+                              min="1"
+                              step="1"
+                              value={editResponseHours}
+                              onChange={(e) => setEditResponseHours(e.target.value)}
+                              className="sla-routing__select-input sla-routing__input-number"
+                              disabled={isSlaSaving}
+                            />
+                          ) : (
+                            `${rule.responseTimeHours} hrs`
+                          )}
+                        </td>
+                        <td>
+                          {isEditing ? (
+                            <input
+                              type="number"
+                              min="1"
+                              step="1"
+                              value={editResolutionHours}
+                              onChange={(e) => setEditResolutionHours(e.target.value)}
+                              className="sla-routing__select-input sla-routing__input-number"
+                              disabled={isSlaSaving}
+                            />
+                          ) : (
+                            `${rule.resolutionTimeHours} hrs`
+                          )}
+                        </td>
+                        <td>
+                          {isEditing ? (
+                            <div className="sla-routing__actions">
+                              <Button
+                                size="sm"
+                                variant="primary"
+                                onClick={() => handleSaveSla(rule.id)}
+                                disabled={isSlaSaving}
+                              >
+                                {isSlaSaving ? "Saving..." : "Save"}
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={cancelEditing}
+                                disabled={isSlaSaving}
+                              >
+                                Cancel
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => startEditing(rule)}
+                              disabled={editingRowId !== null}
+                            >
+                              Edit
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </Card>
 
         <Card title="Escalation Rules">

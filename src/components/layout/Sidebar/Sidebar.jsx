@@ -1,10 +1,13 @@
 import { NavLink, useLocation } from "react-router-dom";
 import {
   LuUserCog,
-  LuShieldCheck,
   LuTicket,
   LuPlus,
+  LuClock,
+  LuUsers,
   LuSettings,
+  LuTrendingUp,
+  LuLayoutDashboard,
 } from "react-icons/lu";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -23,8 +26,11 @@ const NAV_ITEMS_BY_ROLE = {
     { to: ROUTES.AGENT_DASHBOARD, label: "Agent", icon: LuUserCog },
   ],
   admin: [
-    { to: ROUTES.ADMIN_DASHBOARD, label: "Admin", icon: LuShieldCheck },
-    { to: ROUTES.ADMIN_SETTINGS, label: "Settings", icon: LuSettings },
+    { to: ROUTES.ADMIN_SETTINGS_SLA_ROUTING, label: "SLA & Routing", icon: LuClock },
+    { to: ROUTES.ADMIN_SETTINGS_TEAMS_AGENTS, label: "Teams & Agents", icon: LuUsers },
+    { to: ROUTES.ADMIN_SETTINGS_SUPPORT_OPS, label: "Support Ops", icon: LuSettings },
+    { to: ROUTES.ADMIN_SETTINGS_AGENT_PERFORMANCE, label: "Agent Performance", icon: LuTrendingUp },
+    { to: ROUTES.ADMIN_SETTINGS_EXECUTIVE_SUMMARY, label: "Executive Summary", icon: LuLayoutDashboard },
   ],
 };
 
@@ -47,7 +53,7 @@ export default function Sidebar() {
     if (to === ROUTES.EMPLOYEE_DASHBOARD) {
       return location.pathname === to && !location.search.includes("tab=new-ticket");
     }
-    if (to === ROUTES.ADMIN_SETTINGS) {
+    if (to.startsWith("/admin/settings")) {
       return location.pathname.startsWith(to);
     }
     return location.pathname === to;
@@ -76,4 +82,3 @@ export default function Sidebar() {
     </aside>
   );
 }
-
