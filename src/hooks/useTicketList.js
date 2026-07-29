@@ -114,10 +114,7 @@ export function useTicketList(fetcher) {
     setUpdatingIds((prev) => new Set(prev).add(ticket.id));
 
     try {
-      const updated = await updateTicketStatus(
-        { ...ticket, status: previousStatus },
-        newStatus
-      );
+      const updated = await updateTicketStatus(ticket, newStatus);
       setTickets((prev) =>
         prev.map((t) => (t.id === updated.id ? { ...t, ...updated } : t))
       );

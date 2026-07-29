@@ -1,8 +1,11 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import PropTypes from "prop-types";
 import { AuthContext } from "./AuthContext";
 import * as authService from "@/services/authService";
 import { STORAGE_KEYS } from "@/constants/auth";
+import { ROUTES } from "@/constants/routes";
+import authEvents from "@/services/authEvents";
 
 function getStoredSession() {
   if (typeof window === "undefined") {
@@ -28,6 +31,7 @@ function getStoredSession() {
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(getStoredSession);
   const [isLoading, setIsLoading] = useState(false);
+  const navigate = useNavigate();
 
   // Sync state changes with localStorage
   useEffect(() => {
@@ -91,6 +95,23 @@ export function AuthProvider({ children }) {
       setIsLoading(false);
     }
   }, []);
+
+  // Listen for session-expired signals from apiClient (fired on 401 with a
+  // stored token). Clears React auth state and redirects via the router so
+  // SPA history is preserved and the hardcoded "/login" string stays in one place.
+  useEffect(() => {
+    return authEvents.on("sessionExpired", () => {
+      setSession({
+        token: null,
+        tokenType: null,
+        role: null,
+        userId: null,
+        email: null,
+        fullName: null,
+      });
+      navigate(ROUTES.LOGIN, { replace: true });
+    });
+  }, [navigate]);
 
   const contextValue = useMemo(
     () => ({

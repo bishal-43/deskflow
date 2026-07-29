@@ -1,5 +1,6 @@
 import { buildQueryString } from "@/utils/queryParams";
 import { STORAGE_KEYS } from "@/constants/auth";
+import authEvents from "@/services/authEvents";
 
 /**
  * apiClient
@@ -109,14 +110,13 @@ async function request(path, { params, headers: callerHeaders = {}, ...options }
     const { message, fieldErrors } = await parseErrorBody(response);
     const friendlyMessage = getFriendlyMessage(response.status, message);
 
-    // On 401 with a stored token, the token has expired.
-    // Clear auth state and redirect to login after a short delay so the
-    // user sees the "session expired" message before being redirected.
+    // On 401 with a stored token, the session has expired.
+    // Signal the AuthProvider via the event bus — it will clear React
+    // state and let the router redirect to /login, keeping SPA history intact.
     if (response.status === 401 && typeof window !== "undefined") {
       const hasToken = !!localStorage.getItem(STORAGE_KEYS.TOKEN);
       if (hasToken) {
-        Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key));
-        setTimeout(() => window.location.replace("/login"), 2000);
+        authEvents.emit("sessionExpired");
       }
     }
 
