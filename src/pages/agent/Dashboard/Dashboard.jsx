@@ -26,6 +26,7 @@ export default function AgentDashboard() {
     isLoading,
     error,
     updatingIds,
+    changeStatus,
     setPage,
     retry,
   } = useTicketList(fetchMyTickets);
@@ -82,6 +83,7 @@ export default function AgentDashboard() {
           loadingLabel="Loading your tickets…"
           onPageChange={setPage}
           onRetry={retry}
+          onStatusChange={changeStatus}
         />
       </div>
     </div>

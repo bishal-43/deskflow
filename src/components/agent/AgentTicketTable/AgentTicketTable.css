@@ -284,3 +284,82 @@
   padding: var(--space-md) 1.25rem;
   border-top: 0.0625rem solid var(--color-border);
 }
+
+/* ── Inline status select (one-click status change) ─────────────── */
+.att__status-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.att__status-wrap--updating {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.att__status-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0.0625rem solid transparent;
+  border-radius: var(--radius-pill);
+  padding: 0.28rem 1.75rem 0.28rem 0.65rem;
+  font-family: var(--font-family);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast);
+
+  /* Chevron arrow via background SVG */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.45rem center;
+  background-size: 0.65rem;
+}
+
+.att__status-select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+}
+
+.att__status-select:hover:not(:disabled) {
+  border-color: var(--color-border);
+}
+
+/* Status-tinted colour variants — mirrors StatusBadge palette */
+.att__status-select--open {
+  background-color: rgba(59, 130, 246, 0.10);
+  color: #1d4ed8;
+  border-color: rgba(59, 130, 246, 0.25);
+}
+
+.att__status-select--triaged {
+  background-color: rgba(139, 92, 246, 0.10);
+  color: #6d28d9;
+  border-color: rgba(139, 92, 246, 0.25);
+}
+
+.att__status-select--in_progress {
+  background-color: rgba(245, 158, 11, 0.10);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.25);
+}
+
+.att__status-select--on_hold {
+  background-color: rgba(107, 114, 128, 0.10);
+  color: #374151;
+  border-color: rgba(107, 114, 128, 0.25);
+}
+
+.att__status-select--resolved {
+  background-color: rgba(16, 185, 129, 0.10);
+  color: #065f46;
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.att__status-select--closed {
+  background-color: rgba(107, 114, 128, 0.08);
+  color: #6b7280;
+  border-color: rgba(107, 114, 128, 0.20);
+}

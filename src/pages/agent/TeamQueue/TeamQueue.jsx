@@ -324,7 +324,7 @@ export default function TeamQueue() {
           selectedIds={selectedIds}
           onToggleRow={handleToggleRow}
           onToggleAll={handleToggleAll}
-          changeStatus={changeStatus}
+          onStatusChange={changeStatus}
           onPageChange={setPage}
           onRetry={retry}
         />

@@ -6,6 +6,7 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import Pagination from "@/components/ui/Pagination";
 import { useLiveSla } from "@/hooks/useLiveSla";
 import { formatEnumLabel, formatSlaCountdown } from "@/utils/formatters";
+import { STATUS_OPTIONS } from "@/constants/ticket";
 import { ROUTES } from "@/constants/routes";
 import "./AgentTicketTable.css";
 
@@ -46,7 +47,8 @@ function splitTicketNumber(value) {
  *
  * Shared paginated ticket table for My Tickets and Team Queue.
  *
- * - Status is read-only (StatusBadge).
+ * - Status cell shows an inline <select> for one-click status change
+ *   when `onStatusChange` is provided; falls back to a read-only badge.
  * - Clicking a row navigates to ticket detail.
  * - Optional checkbox column for bulk selection (My Tickets).
  * - Assignee column shown only when `showAssignee` is true (Team Queue).
@@ -66,6 +68,7 @@ export default function AgentTicketTable({
   selectedIds,
   onToggleRow,
   onToggleAll,
+  onStatusChange,
   onPageChange,
   onRetry,
 }) {
@@ -201,11 +204,31 @@ export default function AgentTicketTable({
                     </td>
 
                     {/* Status */}
-                    <td className="att__td att__td--status">
-                      {ticket.status
-                        ? <StatusBadge status={formatEnumLabel(ticket.status)} />
-                        : <span className="att__dim">—</span>
-                      }
+                    <td
+                      className="att__td att__td--status"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {onStatusChange ? (
+                        <div className={`att__status-wrap${isUpdating ? " att__status-wrap--updating" : ""}`}>
+                          <select
+                            className={`att__status-select att__status-select--${(ticket.status ?? "OPEN").toLowerCase()}`}
+                            value={ticket.status ?? ""}
+                            disabled={isUpdating}
+                            onChange={(e) => onStatusChange(ticket, e.target.value)}
+                            aria-label={`Change status of ticket ${ticket.ticketNumber}`}
+                          >
+                            {STATUS_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ) : (
+                        ticket.status
+                          ? <StatusBadge status={formatEnumLabel(ticket.status)} />
+                          : <span className="att__dim">—</span>
+                      )}
                     </td>
 
                     {/* SLA */}
@@ -264,6 +287,7 @@ AgentTicketTable.propTypes = {
   selectedIds: PropTypes.instanceOf(Set),
   onToggleRow: PropTypes.func,
   onToggleAll: PropTypes.func,
+  onStatusChange: PropTypes.func,
   onPageChange: PropTypes.func.isRequired,
   onRetry: PropTypes.func.isRequired,
 };
