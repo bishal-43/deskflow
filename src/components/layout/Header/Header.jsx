@@ -58,4 +58,3 @@ Header.propTypes = {
   onToggleSidebar: PropTypes.func,
   isSidebarOpen: PropTypes.bool,
 };
-

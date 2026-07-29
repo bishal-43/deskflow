@@ -65,6 +65,7 @@ export default class ErrorBoundary extends Component {
           type="button"
           className="error-boundary__retry-btn"
           onClick={this.handleReset}
+          aria-label="Try again"
         >
           <LuRefreshCw size={16} aria-hidden="true" />
           Try again

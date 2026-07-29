@@ -54,6 +54,7 @@ export default function MetabaseDashboard({
             type="button"
             className="metabase-dashboard__retry-btn"
             onClick={onRetry}
+            aria-label="Retry loading dashboard"
           >
             <LuRefreshCw size={16} aria-hidden="true" />
             Retry
