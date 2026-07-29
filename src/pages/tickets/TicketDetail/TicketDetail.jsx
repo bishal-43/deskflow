@@ -141,8 +141,6 @@ function CommentNode({ comment, depth, onReplySubmit, renderReplies, userMap }) 
   const [replyText, setReplyText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const canReply = true;
-
   const handleReplySubmit = async (e) => {
     e.preventDefault();
     if (!replyText.trim()) return;
@@ -224,19 +222,17 @@ function CommentNode({ comment, depth, onReplySubmit, renderReplies, userMap }) 
           </div>
           <p className="comment-body">{renderCommentText(commentContent)}</p>
 
-          {canReply && (
-            <div className="comment-actions">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsReplying(!isReplying)}
-                aria-label={isReplying ? "Cancel reply" : `Reply to ${authorName}`}
-                aria-expanded={isReplying}
-              >
-                {isReplying ? "Cancel" : "Reply"}
-              </Button>
-            </div>
-          )}
+          <div className="comment-actions">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsReplying(!isReplying)}
+              aria-label={isReplying ? "Cancel reply" : `Reply to ${authorName}`}
+              aria-expanded={isReplying}
+            >
+              {isReplying ? "Cancel" : "Reply"}
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -432,7 +428,7 @@ export default function TicketDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { ticket, isLoading, error, isNotFound, retry } = useTicketDetail(id);
-  const { role, user } = useAuth();
+  const { user } = useAuth();
 
   const [comments, setComments] = useState([]);
   const [commentsLoading, setCommentsLoading] = useState(true);
@@ -444,15 +440,7 @@ export default function TicketDetail() {
   const [activitiesError, setActivitiesError] = useState(null);
 
   const [categoryMap, setCategoryMap] = useState({});
-  const [userMap, setUserMap] = useState({
-    "35eb677c-560c-4288-8ef1-356b82182415": "suresh kumar",
-    "3c5137c3-7ac3-4ef7-9153-d9d96a296467": "ramesh kumar",
-    "6900fd5d-4641-412a-9ab7-234aff17955a": "System admin",
-    "43ad9357-d804-411b-a932-0d8058bf487f": "Sakshi Singh",
-    "1452421c-45b6-4dd8-8cca-779ba4380d19": "Vignesh kumar",
-    "fe44beee-63f5-47fa-9159-55157a1d37cf": "Jane Smith",
-    "780b57f5-7d63-4a8c-b03d-05e237c04450": "Anandi Kumari",
-  });
+  const [userMap, setUserMap] = useState({});
 
   const harvestUsers = useCallback((newActivities, newComments) => {
     setUserMap((prev) => {
@@ -656,7 +644,6 @@ export default function TicketDetail() {
                 <CommentList
                   comments={comments}
                   onReplySubmit={handleReplySubmit}
-                  userRole={role}
                   userMap={userMap}
                 />
               ) : (

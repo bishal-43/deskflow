@@ -111,10 +111,8 @@ export default function TeamQueue() {
         if (Array.isArray(members) && members.length > 0) {
           setTeamAgents(members.map((m) => ({ id: String(m.id), label: m.fullName })));
         }
-      } catch (err) {
-        if (!isCancelled) {
-          console.error("[TeamQueue] Failed to load team members:", err?.message ?? err);
-        }
+      } catch {
+        // non-critical — team member list is optional for bulk assign
       }
     }
     loadTeamMembers();

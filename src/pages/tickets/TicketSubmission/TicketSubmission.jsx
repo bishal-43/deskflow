@@ -8,8 +8,7 @@ import Select from "@/components/ui/Select";
 import FileUpload from "@/components/ui/FileUpload";
 import Button from "@/components/ui/Button";
 import { useTicketSubmissionForm } from "@/hooks/useTicketSubmissionForm";
-import { PRIORITY_OPTIONS } from "@/constants/ticket";
-import { TICKET_TITLE_MAX_LENGTH } from "@/constants/ticket";
+import { PRIORITY_OPTIONS, TICKET_TITLE_MAX_LENGTH } from "@/constants/ticket";
 import {
   ACCEPT_ATTRIBUTE,
   ALLOWED_EXTENSIONS,
@@ -20,8 +19,6 @@ import {
 import { formatFileSize } from "@/utils/formatters";
 import { ROUTES } from "@/constants/routes";
 import "./TicketSubmission.css";
-
-const TITLE_MAX = TICKET_TITLE_MAX_LENGTH;
 
 /** Readable, comma-separated list of allowed extensions. */
 const ALLOWED_TYPES = ALLOWED_EXTENSIONS.map((e) => e.slice(1).toUpperCase()).join(", ");
@@ -51,8 +48,8 @@ export default function TicketSubmission() {
 
   /* Character count helpers for the title field */
   const titleLen = values.title.length;
-  const titleNearLimit = titleLen >= TITLE_MAX * 0.85;
-  const titleAtLimit = titleLen >= TITLE_MAX;
+  const titleNearLimit = titleLen >= TICKET_TITLE_MAX_LENGTH * 0.85;
+  const titleAtLimit = titleLen >= TICKET_TITLE_MAX_LENGTH;
   const charHintClass = [
     "ticket-submission-form__char-hint",
     titleAtLimit
@@ -98,7 +95,7 @@ export default function TicketSubmission() {
             {/* Character count — only shown when approaching the limit */}
             {titleNearLimit && (
               <p className={charHintClass} aria-live="polite">
-                {titleLen} / {TITLE_MAX}
+                {titleLen} / {TICKET_TITLE_MAX_LENGTH}
               </p>
             )}
 

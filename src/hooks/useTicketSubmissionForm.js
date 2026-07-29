@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
 import { fetchCategories } from "@/services/categoryService";
 import { submitTicket } from "@/services/ticketService";
 import { validateFields, validators } from "@/utils/validation";
@@ -33,7 +32,6 @@ const VALIDATION_SCHEMA = {
  */
 export function useTicketSubmissionForm() {
   const navigate = useNavigate();
-  const { user } = useAuth();
 
   const [values, setValues] = useState(INITIAL_VALUES);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -130,7 +128,7 @@ export function useTicketSubmissionForm() {
         setIsSubmitting(false);
       }
     },
-    [values, files, user, navigate]
+    [values, files, navigate]
   );
 
   return {

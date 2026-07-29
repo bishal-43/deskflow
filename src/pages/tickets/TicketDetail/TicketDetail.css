@@ -69,31 +69,6 @@
   color: var(--color-text-secondary);
 }
 
-.ticket-history {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-}
-
-.ticket-history__item {
-  padding-bottom: var(--space-md);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.ticket-history__item:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.ticket-history__label {
-  font-weight: var(--font-weight-medium);
-}
-
-.ticket-history__meta {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
-}
-
 /* ===================================================
    COMMENTS SECTION
    =================================================== */

@@ -69,7 +69,7 @@ export default function TicketQueue() {
       {
         key: "categoryId",
         header: "Category",
-        render: (value, row) => {
+        render: (value) => {
           const name = value ? categoryNameById.get(String(value)) : null;
           return name || "—";
         },

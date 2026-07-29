@@ -20,5 +20,4 @@ export const ROUTES = {
 
   // Common
   NOT_FOUND: "*",
-
 };

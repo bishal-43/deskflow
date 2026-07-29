@@ -52,6 +52,14 @@ export function buildTicketTimeline(ticket) {
 
   return steps.filter((step) => Boolean(step.timestamp));
 }
+
+/**
+ * formatFileSize
+ *
+ * Converts a byte count into a human-readable string.
+ *
+ * @example formatFileSize(1536) // "1.5 KB"
+ */
 export function formatFileSize(bytes) {
   if (bytes === null || bytes === undefined) return "";
   if (bytes < 1024) return `${bytes} B`;

@@ -8,10 +8,6 @@ export default function Header({ onToggleSidebar = () => {}, isSidebarOpen = fal
   const { theme, toggleTheme } = useTheme();
   const { user, role, logout } = useAuth();
 
-  const handleLogout = async () => {
-    await logout();
-  };
-
   const displayRole = role ? role.charAt(0).toUpperCase() + role.slice(1) : "";
 
   // Employees have search/filter controls in the page itself — no title needed
@@ -58,7 +54,7 @@ export default function Header({ onToggleSidebar = () => {}, isSidebarOpen = fal
             <button
               type="button"
               className="header__logout-btn"
-              onClick={handleLogout}
+              onClick={logout}
               aria-label="Log out"
               title="Log out"
             >

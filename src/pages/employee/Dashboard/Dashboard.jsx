@@ -314,7 +314,7 @@ export default function EmployeeDashboard() {
           </div>
 
           {/* New Ticket */}
-          <Button size="sm" onClick={() => navigate(ROUTES.TICKETS)} aria-label="Create new ticket">
+          <Button size="sm" onClick={() => navigate(ROUTES.TICKET_NEW)} aria-label="Create new ticket">
             New Ticket
           </Button>
         </div>
