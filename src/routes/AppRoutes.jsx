@@ -6,7 +6,6 @@ import PublicLayout from "@/layouts/PublicLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import Login from "@/pages/auth/Login";
 import EmployeeDashboard from "@/pages/employee/Dashboard";
-import AgentDashboard from "@/pages/agent/Dashboard";
 import AdminDashboard from "@/pages/admin/Dashboard";
 import TicketQueue from "@/pages/tickets/TicketQueue";
 import TicketDetail from "@/pages/tickets/TicketDetail";
@@ -29,6 +28,26 @@ function HomeRedirect() {
   }
 
   return <Navigate to={DASHBOARD_MAP[role] || ROUTES.LOGIN} replace />;
+}
+
+/**
+ * TicketsRoute
+ *
+ * Handles tickets path access.
+ * Redirects agents and admins to their dashboard (which renders TicketQueue)
+ * to keep sidebar link highlighting working cleanly.
+ */
+function TicketsRoute() {
+  const { role } = useAuth();
+
+  if (role === "agent") {
+    return <Navigate to={ROUTES.AGENT_DASHBOARD} replace />;
+  }
+  if (role === "admin") {
+    return <Navigate to={ROUTES.ADMIN_DASHBOARD} replace />;
+  }
+
+  return <TicketQueue />;
 }
 
 export default function AppRoutes() {
@@ -70,7 +89,7 @@ export default function AppRoutes() {
           path={ROUTES.AGENT_DASHBOARD}
           element={
             <ProtectedRoute allowedRoles={["agent"]}>
-              <AgentDashboard />
+              <TicketQueue />
             </ProtectedRoute>
           }
         />
@@ -86,7 +105,7 @@ export default function AppRoutes() {
 
         <Route
           path={ROUTES.TICKETS}
-          element={<TicketQueue />}
+          element={<TicketsRoute />}
         />
 
         <Route

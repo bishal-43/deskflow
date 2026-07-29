@@ -1,3 +1,6 @@
+Sidebar.jsx
+
+
 import { NavLink } from "react-router-dom";
 import PropTypes from "prop-types";
 import {
@@ -5,6 +8,7 @@ import {
   LuUserCog,
   LuShieldCheck,
   LuTicket,
+  LuUsers,
   LuX,
 } from "react-icons/lu";
 import { ROUTES } from "@/constants/routes";
@@ -21,8 +25,8 @@ const NAV_ITEMS_BY_ROLE = {
     { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
   ],
   agent: [
-    { to: ROUTES.AGENT_DASHBOARD, label: "Agent", icon: LuUserCog },
-    { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
+    { to: ROUTES.AGENT_TEAM_QUEUE, label: "Team Queue", icon: LuUsers },
+    { to: ROUTES.AGENT_DASHBOARD, label: "My Tickets", icon: LuUserCog },
   ],
   admin: [
     { to: ROUTES.ADMIN_DASHBOARD, label: "Admin", icon: LuShieldCheck },
@@ -36,7 +40,7 @@ const NAV_ITEMS_BY_ROLE = {
  * Primary application navigation shown inside `MainLayout`.
  * Filters links according to the authenticated user's role.
  */
-export default function Sidebar({ isOpen = false, onClose = () => {} }) {
+export default function Sidebar({ isOpen = false, onClose = () => { } }) {
   const { role } = useAuth();
   const navItems = NAV_ITEMS_BY_ROLE[role] || [];
 
@@ -86,4 +90,3 @@ Sidebar.propTypes = {
   isOpen: PropTypes.bool,
   onClose: PropTypes.func,
 };
-

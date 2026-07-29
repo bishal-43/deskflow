@@ -1,3 +1,5 @@
+ticketService.js
+
 /**
  * ticketService
  *
@@ -38,8 +40,6 @@ const recentActivity = [
   { id: 2, actor: "Karan Shah", action: "Escalated ticket #104", status: "High" },
   { id: 3, actor: "Aman Verma", action: "Created ticket #109", status: "Open" },
 ];
-
-
 
 /** Fetch the current user's tickets (Employee dashboard). */
 export function fetchEmployeeTickets() {
@@ -87,11 +87,9 @@ export function fetchRecentActivity() {
 const TICKETS_ENDPOINT = "/tickets";
 
 /**
- * Normalizes the backend's `PageResponse<TicketResponse>` shape
- * (DeskFlow API Documentation v1.2, section 2B) into a consistent
- * shape for the Ticket Queue UI. Also tolerates a plain array or the
- * more common Spring Data field names (`content`/`number`), in case
- * the deployed API drifts from the doc.
+ * Normalizes the backend's `PageResponse<TicketResponse>` shape into a
+ * consistent shape for the UI. Tolerates plain arrays and Spring Data
+ * field names (`content`/`number`).
  */
 function normalizeTicketPage(payload) {
   if (Array.isArray(payload)) {
@@ -113,12 +111,8 @@ function normalizeTicketPage(payload) {
 }
 
 /**
- * Fetch a page of tickets from the backend. Params match the
- * documented `GET /tickets` contract exactly: `page`, `size`,
- * `search`, `status`, `priority`, `category` (UUID), `assignee`
- * (UUID), `sortBy`, `sortDir`. Pagination, search, filtering, and
- * sorting are always server-side - nothing here happens on the
- * client.
+ * Fetch a page of tickets from the backend.
+ * Params match the `GET /tickets` contract exactly.
  */
 export async function fetchTickets({
   page = 0,
@@ -152,12 +146,47 @@ export function fetchTicketById(ticketId) {
 }
 
 /**
+ * Fetch a page of team tickets from the backend.
+ *
+ * Calls `GET /tickets/team`:
+ *   - AGENT: backend resolves the team from the JWT; no teamId needed.
+ *   - ADMIN: teamId must be supplied.
+ */
+export async function fetchTeamTickets({
+  teamId = "",
+  page = 0,
+  size = 10,
+  sortBy = "createdAt",
+  sortDir = "desc",
+} = {}) {
+  const params = { page, size, sortBy, sortDir };
+  if (teamId) params.teamId = teamId;
+
+  const payload = await apiClient.get(`${TICKETS_ENDPOINT}/team`, params);
+  return normalizeTicketPage(payload);
+}
+
+/**
+ * Fetch all tickets directly assigned to the authenticated agent.
+ * Calls `GET /tickets/my` (AGENT role only).
+ */
+export async function fetchMyTickets({
+  page = 0,
+  size = 10,
+  sortBy = "createdAt",
+  sortDir = "desc",
+} = {}) {
+  const payload = await apiClient.get(`${TICKETS_ENDPOINT}/my`, { page, size, sortBy, sortDir });
+  return normalizeTicketPage(payload);
+}
+
+/**
  * Submit a new ticket, optionally with file attachments.
  *
  * Sends as multipart/form-data when files are present (required by
  * the backend for attachment upload), or plain JSON otherwise.
  *
- * @param {{ title, description, priority, categoryId, createdBy }} fields
+ * @param {{ title, description, priority, categoryId }} fields
  * @param {File[]} [files]
  * @returns {Promise<TicketResponse>}
  */
@@ -175,7 +204,48 @@ export function submitTicket(fields, files = []) {
     new Blob([JSON.stringify(fields)], { type: "application/json" })
   );
 
-  files.forEach((file) => formData.append("attachments", file));
+  files.forEach((file) => formData.append("files", file));
 
   return apiClient.postForm(TICKETS_ENDPOINT, formData);
+}
+
+/**
+ * Update the status of a ticket in-place.
+ *
+ * Uses `PUT /tickets/{id}` (AGENT + ADMIN) with the full ticket body.
+ *
+ * @param {object} ticket    - The current ticket object from state.
+ * @param {string} newStatus - One of the valid Status enum values.
+ * @returns {Promise<TicketResponse>}
+ */
+export function updateTicketStatus(ticket, newStatus) {
+  return apiClient.put(`${TICKETS_ENDPOINT}/${ticket.id}`, {
+    title: ticket.title,
+    description: ticket.description,
+    priority: ticket.priority,
+    status: newStatus,
+    categoryId: ticket.categoryId,
+    assignedTo: ticket.assignedTo ?? null,
+  });
+}
+
+/**
+ * Assign a ticket to an agent via the full update endpoint.
+ *
+ * Uses `PUT /tickets/{id}` (AGENT + ADMIN) — the agent-accessible path.
+ * The ADMIN-only `PATCH /tickets/{id}/assign` endpoint is separate.
+ *
+ * @param {object} ticket       - The current ticket object from state.
+ * @param {string|null} agentId - UUID of the agent to assign, or null to unassign.
+ * @returns {Promise<TicketResponse>}
+ */
+export function assignTicketToAgent(ticket, agentId) {
+  return apiClient.put(`${TICKETS_ENDPOINT}/${ticket.id}`, {
+    title: ticket.title,
+    description: ticket.description,
+    priority: ticket.priority,
+    status: ticket.status,
+    categoryId: ticket.categoryId,
+    assignedTo: agentId ?? null,
+  });
 }
