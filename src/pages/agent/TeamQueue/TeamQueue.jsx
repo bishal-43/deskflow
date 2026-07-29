@@ -176,7 +176,6 @@ export default function TeamQueue() {
 
   return (
     <div className="team-queue">
-
       {/* ── Page header ───────────────────────── */}
       <div className="team-queue__header">
         <div>
@@ -191,7 +190,6 @@ export default function TeamQueue() {
 
       {/* ── Table surface ─────────────────────── */}
       <div className="team-queue__surface">
-
         {/* Contextual action bar — visible when rows are selected */}
         {hasSelection && (
           <div className="team-queue__action-bar" role="toolbar" aria-label="Bulk actions">
@@ -249,7 +247,7 @@ export default function TeamQueue() {
               type="button"
               className={`team-queue__filter-btn${filterOpen ? " team-queue__filter-btn--open" : ""}`}
               onClick={() => setFilterOpen((v) => !v)}
-              aria-haspopup="true"
+              aria-haspopup="dialog"
               aria-expanded={filterOpen}
               aria-label="Sort and filter options"
               title="Sort and filter"

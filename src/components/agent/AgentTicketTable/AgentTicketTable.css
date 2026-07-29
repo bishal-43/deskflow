@@ -44,8 +44,7 @@
 .att__th {
   padding: 0.625rem 1.25rem;
   text-align: left;
-  font-family: var(--font-family);
-  font-size: var(--font-size-xs);       /* up from 0.6875rem — more readable */
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -91,7 +90,7 @@
 }
 
 .att__td {
-  padding: 0.9375rem 1.25rem;          /* more vertical + horizontal room */
+  padding: 0.9375rem 1.25rem;
   vertical-align: middle;
   font-family: var(--font-family);
   font-size: var(--font-size-sm);
@@ -178,17 +177,6 @@
   color: var(--color-primary);
 }
 
-/* Secondary ref line — ticket number, small and muted */
-.att__subject-ref {
-  display: block;
-  margin-top: 0.2rem;
-  font-family: var(--font-family);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-regular);
-  color: var(--color-text-secondary);
-  letter-spacing: 0.01em;
-}
-
 /* ── Column: Category ────────────────────────────────────────────── */
 .att__td--category {
   width: 10rem;
@@ -228,7 +216,7 @@
   align-items: center;
   gap: 0.4rem;
   font-family: var(--font-family);
-  font-size: var(--font-size-sm);       /* up from xs — consistent with other cells */
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
   letter-spacing: 0.005em;

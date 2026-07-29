@@ -145,8 +145,9 @@ export default function AgentTicketTable({
                   : null;
                 const { label: slaLabel, breached, warning } = formatSlaCountdown(ticket.slaDueAt);
                 const slaMod = breached ? "breached" : warning ? "warning" : "ok";
-                const hue = getAvatarHue(ticket.assignedToName ?? ticket.assignedTo);
-                const initials = getInitials(ticket.assignedToName ?? ticket.assignedTo);
+                const assigneeName = ticket.assignedToName ?? ticket.assignedTo;
+                const hue = getAvatarHue(assigneeName);
+                const initials = getInitials(assigneeName);
                 const isUpdating = updatingIds.has(ticket.id);
                 const isSelected = selectedIds?.has(ticket.id) ?? false;
 
@@ -158,7 +159,16 @@ export default function AgentTicketTable({
                       isUpdating ? "att__row--updating" : "",
                       isSelected ? "att__row--selected" : "",
                     ].filter(Boolean).join(" ")}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`View ticket ${ticket.ticketNumber ?? ticket.id}`}
                     onClick={() => navigate(`${ROUTES.TICKETS}/${ticket.id}`)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        navigate(`${ROUTES.TICKETS}/${ticket.id}`);
+                      }
+                    }}
                   >
                     {/* Checkbox */}
                     {showCheckboxes && (
@@ -246,11 +256,9 @@ export default function AgentTicketTable({
                           <span
                             className="att__avatar"
                             style={{ "--hue": hue }}
-                            title={ticket.assignedToName ?? String(ticket.assignedTo)}
+                            title={assigneeName ?? String(ticket.assignedTo)}
                           >
-                            {ticket.assignedToName
-                              ? getInitials(ticket.assignedToName)
-                              : initials}
+                            {initials}
                           </span>
                         ) : (
                           <span className="att__dim">—</span>

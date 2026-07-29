@@ -19,7 +19,7 @@ import "./Sidebar.css";
 const NAV_ITEMS_BY_ROLE = {
   employee: [
     { to: ROUTES.EMPLOYEE_DASHBOARD, label: "My Tickets", icon: LuTicket },
-    { to: ROUTES.TICKETS, label: "New Ticket", icon: LuCirclePlus },
+    { to: ROUTES.TICKET_NEW, label: "New Ticket", icon: LuCirclePlus },
   ],
   agent: [
     { to: ROUTES.AGENT_TEAM_QUEUE, label: "Team Queue", icon: LuUsers },
