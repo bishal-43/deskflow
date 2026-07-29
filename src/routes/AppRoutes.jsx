@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -9,6 +10,16 @@ import EmployeeDashboard from "@/pages/employee/Dashboard";
 import AgentDashboard from "@/pages/agent/Dashboard";
 import AgentTeamQueue from "@/pages/agent/TeamQueue";
 import AdminDashboard from "@/pages/admin/Dashboard";
+import Loader from "@/components/ui/Loader";
+
+// Lazy-loaded Admin pages
+const AdminSettingsLayout = lazy(() => import("@/pages/admin/settings/components/AdminSettingsLayout"));
+const SlaRouting = lazy(() => import("@/pages/admin/settings/pages/SlaRouting"));
+const TeamsAgents = lazy(() => import("@/pages/admin/settings/pages/TeamsAgents"));
+const SupportOps = lazy(() => import("@/pages/admin/settings/pages/SupportOps"));
+const AgentPerformance = lazy(() => import("@/pages/admin/settings/pages/AgentPerformance"));
+const ExecutiveSummary = lazy(() => import("@/pages/admin/settings/pages/ExecutiveSummary"));
+
 import TicketDetail from "@/pages/tickets/TicketDetail";
 import TicketSubmission from "@/pages/tickets/TicketSubmission";
 import NotFound from "@/pages/common/NotFound";
@@ -44,7 +55,7 @@ function TicketsRoute() {
     return <Navigate to={ROUTES.AGENT_DASHBOARD} replace />;
   }
   if (role === "admin") {
-    return <Navigate to={ROUTES.ADMIN_DASHBOARD} replace />;
+    return <Navigate to={ROUTES.ADMIN_SETTINGS_SLA_ROUTING} replace />;
   }
 
   return <TicketSubmission />;
@@ -105,11 +116,49 @@ export default function AppRoutes() {
 
         <Route
           path={ROUTES.ADMIN_DASHBOARD}
+          element={<Navigate to={ROUTES.ADMIN_SETTINGS_SLA_ROUTING} replace />}
+        />
+
+        <Route
+          path={ROUTES.ADMIN_SETTINGS}
           element={
             <ProtectedRoute allowedRoles={["admin"]}>
-              <AdminDashboard />
+              <Suspense fallback={<Loader label="Loading settings..." />}>
+                <AdminSettingsLayout />
+              </Suspense>
             </ProtectedRoute>
           }
+        >
+          <Route
+            index
+            element={<Navigate to={ROUTES.ADMIN_SETTINGS_SLA_ROUTING} replace />}
+          />
+          <Route
+            path={ROUTES.ADMIN_SETTINGS_SLA_ROUTING}
+            element={<SlaRouting />}
+          />
+          <Route
+            path={ROUTES.ADMIN_SETTINGS_TEAMS_AGENTS}
+            element={<TeamsAgents />}
+          />
+          <Route
+            path={ROUTES.ADMIN_SETTINGS_SUPPORT_OPS}
+            element={<SupportOps />}
+          />
+          <Route
+            path={ROUTES.ADMIN_SETTINGS_AGENT_PERFORMANCE}
+            element={<AgentPerformance />}
+          />
+          <Route
+            path={ROUTES.ADMIN_SETTINGS_EXECUTIVE_SUMMARY}
+            element={<ExecutiveSummary />}
+          />
+        </Route>
+
+        {/* Legacy redirect for old Configuration page bookmarking */}
+        <Route
+          path="/admin/configuration"
+          element={<Navigate to={ROUTES.ADMIN_SETTINGS_SLA_ROUTING} replace />}
         />
 
         <Route
@@ -125,7 +174,7 @@ export default function AppRoutes() {
         <Route
           path={ROUTES.TICKET_DETAIL}
           element={
-            <ProtectedRoute allowedRoles={["employee", "agent", "admin"]}>
+            <ProtectedRoute allowedRoles={["employee", "agent"]}>
               <TicketDetail />
             </ProtectedRoute>
           }

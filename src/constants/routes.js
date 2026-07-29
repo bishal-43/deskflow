@@ -12,6 +12,12 @@ export const ROUTES = {
 
   // Admin
   ADMIN_DASHBOARD: "/admin/dashboard",
+  ADMIN_SETTINGS: "/admin/settings",
+  ADMIN_SETTINGS_SLA_ROUTING: "/admin/settings/sla-routing",
+  ADMIN_SETTINGS_TEAMS_AGENTS: "/admin/settings/teams-agents",
+  ADMIN_SETTINGS_SUPPORT_OPS: "/admin/settings/support-ops",
+  ADMIN_SETTINGS_AGENT_PERFORMANCE: "/admin/settings/agent-performance",
+  ADMIN_SETTINGS_EXECUTIVE_SUMMARY: "/admin/settings/executive-summary",
 
   // Tickets
   TICKETS: "/tickets",

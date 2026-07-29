@@ -2,11 +2,14 @@ import { NavLink } from "react-router-dom";
 import PropTypes from "prop-types";
 import {
   LuUserCog,
-  LuShieldCheck,
   LuTicket,
   LuUsers,
+  LuClock,
+  LuSettings,
+  LuTrendingUp,
   LuX,
   LuCirclePlus,
+  LuLayoutDashboard,
 } from "react-icons/lu";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -26,8 +29,11 @@ const NAV_ITEMS_BY_ROLE = {
     { to: ROUTES.AGENT_DASHBOARD, label: "My Tickets", icon: LuUserCog },
   ],
   admin: [
-    { to: ROUTES.ADMIN_DASHBOARD, label: "Admin", icon: LuShieldCheck },
-    { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
+    { to: ROUTES.ADMIN_SETTINGS_SLA_ROUTING, label: "SLA & Routing", icon: LuClock },
+    { to: ROUTES.ADMIN_SETTINGS_TEAMS_AGENTS, label: "Teams & Agents", icon: LuUsers },
+    { to: ROUTES.ADMIN_SETTINGS_SUPPORT_OPS, label: "Support Ops", icon: LuSettings },
+    { to: ROUTES.ADMIN_SETTINGS_AGENT_PERFORMANCE, label: "Agent Performance", icon: LuTrendingUp },
+    { to: ROUTES.ADMIN_SETTINGS_EXECUTIVE_SUMMARY, label: "Executive Summary", icon: LuLayoutDashboard },
   ],
 };
 

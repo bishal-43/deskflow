@@ -1,0 +1,6 @@
+- [x] Implement active tab state and tabs structure in `Configuration.jsx`
+- [x] Create Teams placeholder layout
+- [x] Create SLA Rules placeholder layout
+- [x] Create Category Mapping placeholder layout
+- [x] Create Tabs CSS classes in `Configuration.css`
+- [x] Lint and verify changes

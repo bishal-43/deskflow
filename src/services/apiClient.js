@@ -185,6 +185,11 @@ export const apiClient = {
       body: JSON.stringify(data),
       ...options,
     }),
+  delete: (path, options = {}) =>
+    request(path, {
+      method: "DELETE",
+      ...options,
+    }),
 };
 
 export default apiClient;
