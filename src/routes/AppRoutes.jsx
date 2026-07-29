@@ -158,7 +158,11 @@ export default function AppRoutes() {
 
         <Route
           path={ROUTES.TICKET_DETAIL}
-          element={<TicketDetail />}
+          element={
+            <ProtectedRoute allowedRoles={["employee", "agent"]}>
+              <TicketDetail />
+            </ProtectedRoute>
+          }
         />
       </Route>
 

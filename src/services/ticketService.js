@@ -226,6 +226,26 @@ export function updateTicketStatus(ticket, newStatus) {
 }
 
 /**
+ * Update a ticket.
+ * Uses `PUT /tickets/{id}` (AGENT + ADMIN).
+ *
+ * @param {object} ticket
+ * @param {object} updatedFields
+ * @returns {Promise<TicketResponse>}
+ */
+export function updateTicket(ticket, updatedFields) {
+  return apiClient.put(`${TICKETS_ENDPOINT}/${ticket.id}`, {
+    title: ticket.title,
+    description: ticket.description,
+    priority: ticket.priority,
+    status: ticket.status,
+    categoryId: ticket.categoryId,
+    assignedTo: ticket.assignedTo ?? null,
+    ...updatedFields,
+  });
+}
+
+/**
  * Assign a ticket to an agent via the full update endpoint.
  *
  * Uses `PUT /tickets/{id}` (AGENT + ADMIN) — the agent-accessible path.

@@ -8,6 +8,7 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import Button from "@/components/ui/Button";
 import Loader from "@/components/ui/Loader";
 import { useTicketDetail } from "@/hooks/useTicketDetail";
+import AIAssistPanel from "./components/AIAssistPanel";
 import { useAuth } from "@/hooks/useAuth";
 import { formatEnumLabel, formatDate, formatFileSize } from "@/utils/formatters";
 import { ROUTES } from "@/constants/routes";
@@ -590,6 +591,10 @@ export default function TicketDetail() {
             </dl>
           </Card>
 
+          {role === "agent" && (
+            <AIAssistPanel ticket={ticket} categoryMap={categoryMap} onUpdateSuccess={handlePageRetry} />
+          )}
+
           <Card title="Attachments">
             {ticket.attachments && ticket.attachments.length > 0 ? (
               <ul className="ticket-attachments">
@@ -648,14 +653,23 @@ export default function TicketDetail() {
                 </div>
               ) : activities.length > 0 ? (
                 <ul className="activity-list">
-                  {activities.map((activity) => (
-                    <ActivityItem
-                      key={activity.id || activity.timestamp}
-                      activity={activity}
-                      userMap={userMap}
-                      categoryMap={categoryMap}
-                    />
-                  ))}
+                  {activities
+                    .filter((act) => {
+                      if (role === "employee") {
+                        return ["TICKET_CREATED", "STATUS_TRANSITION", "STATUS_CHANGED", "COMMENT_ADDED"].includes(
+                          act.activityType
+                        );
+                      }
+                      return true;
+                    })
+                    .map((activity) => (
+                      <ActivityItem
+                        key={activity.id || activity.timestamp}
+                        activity={activity}
+                        userMap={userMap}
+                        categoryMap={categoryMap}
+                      />
+                    ))}
                 </ul>
               ) : (
                 <p className="ticket-detail-empty">No activities recorded yet.</p>
