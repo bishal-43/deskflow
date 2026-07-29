@@ -6,6 +6,9 @@
   padding: 0 var(--space-xl);
   background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
+  /* Fixed at the top of .layout__main — the parent is overflow:hidden
+     so the header never scrolls out of view. sticky + top:0 is kept
+     as a belt-and-suspenders fallback for any edge-case stacking. */
   position: sticky;
   top: 0;
   z-index: 40;
