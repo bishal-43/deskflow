@@ -1,14 +1,16 @@
 import { useState, useEffect } from "react";
-import { LuClock, LuTag, LuSettings, LuInfo, LuCircleAlert } from "react-icons/lu";
-import Card from "@/components/ui/Card";
-import Button from "@/components/ui/Button";
-import Modal from "@/components/ui/Modal";
 import * as teamService from "@/services/teamService";
 import * as categoryService from "@/services/categoryService";
 import * as routingService from "@/services/routingService";
 import * as slaService from "@/services/slaService";
 import { showToast } from "@/components/ui/Toast";
 import "./SlaRouting.css";
+
+// Sub-components
+import SlaTable from "./components/SlaTable";
+import CategoryRoutingTable from "./components/CategoryRoutingTable";
+import CategoryMappingModal from "./components/CategoryMappingModal";
+import EmptyState from "./components/EmptyState";
 
 const SLA_PRIORITY_ORDER = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 
@@ -20,7 +22,6 @@ export default function SlaRouting() {
 
   // Category mapping state (for speculative APIs)
   const [teamCategories, setTeamCategories] = useState({});
-  const [categoryLoadErrors, setCategoryLoadErrors] = useState({});
 
   // Drawer/modal state for assigning category
   const [isAssignOpen, setIsAssignOpen] = useState(false);
@@ -121,11 +122,9 @@ export default function SlaRouting() {
     if (!selectedTeam) return;
     setIsSavingCategory(true);
     try {
-      // Speculative API call
       await routingService.assignCategoryToTeam(selectedTeam.id, selectedCategory);
       showToast.success(`Category successfully mapped to ${selectedTeam.name}`);
       setIsAssignOpen(false);
-      // Immediately refresh affected section
       loadTeamCategory(selectedTeam.id);
     } catch (err) {
       showToast.error(err.message || "Failed to assign category to team.");
@@ -163,20 +162,15 @@ export default function SlaRouting() {
       return;
     }
 
+    const ruleToUpdate = slaRules.find((rule) => rule.id === ruleId);
+    if (!ruleToUpdate) return;
+
     setIsSlaSaving(true);
     try {
-      const updatedRules = slaRules.map((rule) => {
-        if (rule.id === ruleId) {
-          return {
-            ...rule,
-            responseTimeHours: responseVal,
-            resolutionTimeHours: resolutionVal,
-          };
-        }
-        return rule;
+      await slaService.updateSlaRule(ruleToUpdate.priority, {
+        responseTimeHours: responseVal,
+        resolutionTimeHours: resolutionVal,
       });
-
-      await slaService.updateSlaRules(updatedRules);
       showToast.success("SLA rules updated successfully.");
       cancelEditing();
       await fetchSlaData();
@@ -197,223 +191,48 @@ export default function SlaRouting() {
       </div>
 
       {/* Category Routing Section */}
-      <Card title="Category Routing Mapping">
-        <p className="sla-routing__desc">
-          Map ticket categories to responsible support groups for automatic assignment.
-        </p>
-
-        {apiError ? (
-          <div className="sla-routing__callout-error">
-            <LuCircleAlert />
-            <span>{apiError}</span>
-          </div>
-        ) : isLoading ? (
-          <div style={{ textAlign: "center", padding: "var(--space-xl)" }}>Loading routing table...</div>
-        ) : teams.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "var(--space-xl)", color: "var(--color-text-secondary)" }}>
-            No teams configured. Configure support teams first.
-          </div>
-        ) : (
-          <div className="sla-routing__table-wrapper">
-            <table className="sla-routing__table">
-              <thead>
-                <tr>
-                  <th>Team</th>
-                  <th>Assigned Category</th>
-                  <th>Description</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {teams.map((team) => {
-                  const assignedCat = teamCategories[team.id];
-                  return (
-                    <tr key={team.id}>
-                      <td style={{ fontWeight: "600" }}>{team.name}</td>
-                      <td>
-                        {assignedCat ? (
-                          <span className="sla-routing__category-badge">{assignedCat.name || assignedCat}</span>
-                        ) : (
-                          <span style={{ color: "var(--color-text-secondary)", fontSize: "var(--font-size-sm)" }}>None</span>
-                        )}
-                      </td>
-                      <td style={{ fontSize: "var(--font-size-sm)", color: "var(--color-text-secondary)" }}>
-                        {team.description || "No description"}
-                      </td>
-                      <td>
-                        <span className={`sla-routing__status-badge sla-routing__status-badge--${team.status?.toLowerCase() || "active"}`}>
-                          {team.status || "ACTIVE"}
-                        </span>
-                      </td>
-                      <td>
-                        <Button size="sm" variant="outline" onClick={() => openAssignModal(team)}>
-                          Map Category
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+      <CategoryRoutingTable
+        teams={teams}
+        teamCategories={teamCategories}
+        isLoading={isLoading}
+        apiError={apiError}
+        onOpenAssignModal={openAssignModal}
+      />
 
       {/* SLA priority configuration & escalation rules */}
       <div className="sla-routing__grid">
-        <Card title="SLA Priority Configuration">
-          <p className="sla-routing__desc">
-            Setup response and resolution targets in hours per priority tier.
-          </p>
+        <SlaTable
+          slaRules={slaRules}
+          slaError={slaError}
+          isSlaLoading={isSlaLoading}
+          isSlaSaving={isSlaSaving}
+          editingRowId={editingRowId}
+          editResponseHours={editResponseHours}
+          editResolutionHours={editResolutionHours}
+          onStartEditing={startEditing}
+          onCancelEditing={cancelEditing}
+          onSave={handleSaveSla}
+          onResponseHoursChange={setEditResponseHours}
+          onResolutionHoursChange={setEditResolutionHours}
+        />
 
-          {slaError ? (
-            <div className="sla-routing__callout-error sla-routing__margin-bottom-md">
-              <LuCircleAlert />
-              <span>{slaError}</span>
-            </div>
-          ) : isSlaLoading ? (
-            <div className="sla-routing__text-center sla-routing__padding-lg">Loading SLA rules...</div>
-          ) : slaRules.length === 0 ? (
-            <div className="sla-routing__text-center sla-routing__padding-lg" style={{ color: "var(--color-text-secondary)" }}>
-              No SLA rules found.
-            </div>
-          ) : (
-            <div className="sla-routing__table-wrapper">
-              <table className="sla-routing__table">
-                <thead>
-                  <tr>
-                    <th>Priority</th>
-                    <th>Response (Hrs)</th>
-                    <th>Resolution (Hrs)</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {slaRules.map((rule) => {
-                    const isEditing = editingRowId === rule.id;
-                    return (
-                      <tr key={rule.id}>
-                        <td className="sla-routing__bold">{rule.priority}</td>
-                        <td>
-                          {isEditing ? (
-                            <input
-                              type="number"
-                              min="1"
-                              step="1"
-                              value={editResponseHours}
-                              onChange={(e) => setEditResponseHours(e.target.value)}
-                              className="sla-routing__select-input sla-routing__input-number"
-                              disabled={isSlaSaving}
-                            />
-                          ) : (
-                            `${rule.responseTimeHours} hrs`
-                          )}
-                        </td>
-                        <td>
-                          {isEditing ? (
-                            <input
-                              type="number"
-                              min="1"
-                              step="1"
-                              value={editResolutionHours}
-                              onChange={(e) => setEditResolutionHours(e.target.value)}
-                              className="sla-routing__select-input sla-routing__input-number"
-                              disabled={isSlaSaving}
-                            />
-                          ) : (
-                            `${rule.resolutionTimeHours} hrs`
-                          )}
-                        </td>
-                        <td>
-                          {isEditing ? (
-                            <div className="sla-routing__actions">
-                              <Button
-                                size="sm"
-                                variant="primary"
-                                onClick={() => handleSaveSla(rule.id)}
-                                disabled={isSlaSaving}
-                              >
-                                {isSlaSaving ? "Saving..." : "Save"}
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={cancelEditing}
-                                disabled={isSlaSaving}
-                              >
-                                Cancel
-                              </Button>
-                            </div>
-                          ) : (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => startEditing(rule)}
-                              disabled={editingRowId !== null}
-                            >
-                              Edit
-                            </Button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-
-        <Card title="Escalation Rules">
-          <div className="sla-routing__placeholder-box">
-            <LuSettings className="sla-routing__placeholder-icon" />
-            <h4>Backend API not yet available.</h4>
-            <p>Configure auto-escalation pathways and notify stakeholders.</p>
-          </div>
-        </Card>
+        <EmptyState
+          title="Escalation Rules"
+          subtitle="Configure auto-escalation pathways and notify stakeholders."
+        />
       </div>
 
       {/* MAP CATEGORY MODAL */}
-      <Modal
+      <CategoryMappingModal
         isOpen={isAssignOpen}
         onClose={() => setIsAssignOpen(false)}
-        title={selectedTeam ? `Map Category to ${selectedTeam.name}` : "Map Category"}
-      >
-        <form onSubmit={handleAssignSubmit} className="sla-routing__form">
-          <div>
-            <label style={{ display: "block", marginBottom: "var(--space-xs)", fontSize: "var(--font-size-sm)", fontWeight: "500" }}>
-              Select Ticket Category
-            </label>
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="sla-routing__select-input"
-              required
-            >
-              <option value="">-- Choose Category --</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="modal-form-actions">
-            <Button variant="outline" onClick={() => setIsAssignOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={isSavingCategory || !selectedCategory}
-            >
-              {isSavingCategory ? "Saving..." : "Save Mapping"}
-            </Button>
-          </div>
-        </form>
-      </Modal>
+        teamName={selectedTeam?.name}
+        categories={categories}
+        selectedCategory={selectedCategory}
+        isSaving={isSavingCategory}
+        onCategoryChange={setSelectedCategory}
+        onSubmit={handleAssignSubmit}
+      />
     </div>
   );
 }

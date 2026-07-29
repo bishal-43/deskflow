@@ -1,28 +1,29 @@
 import apiClient from "./apiClient";
 
-const SLA_RULES_ENDPOINT = "/admin/sla-rules";
+const SLA_POLICIES_ENDPOINT = "/sla-policies";
 
 /**
  * fetchSlaRules
  *
  * Fetches all SLA rules from the backend.
- * GET /api/v1/admin/sla-rules
+ * GET /api/v1/sla-policies
  *
  * @returns {Promise<object[]>} List of SLA rules.
  */
 export function fetchSlaRules() {
-  return apiClient.get(SLA_RULES_ENDPOINT);
+  return apiClient.get(SLA_POLICIES_ENDPOINT);
 }
 
 /**
- * updateSlaRules
+ * updateSlaRule
  *
- * Updates all SLA rules on the backend.
- * PUT /api/v1/admin/sla-rules
+ * Updates a single SLA policy on the backend by priority.
+ * PUT /api/v1/sla-policies/{priority}
  *
- * @param {object[]} rules - Array of all SLA rules.
- * @returns {Promise<object>} The update response.
+ * @param {string} priority - LOW, MEDIUM, HIGH, URGENT
+ * @param {object} data - { responseTimeHours, resolutionTimeHours }
+ * @returns {Promise<object>} The updated SLA Policy object.
  */
-export function updateSlaRules(rules) {
-  return apiClient.put(SLA_RULES_ENDPOINT, rules);
+export function updateSlaRule(priority, data) {
+  return apiClient.put(`${SLA_POLICIES_ENDPOINT}/${priority}`, data);
 }
