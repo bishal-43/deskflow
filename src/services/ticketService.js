@@ -10,8 +10,14 @@
 
 import apiClient from "@/services/apiClient";
 import { delayWithValue as delay } from "@/utils/delay";
-import { DEFAULT_CATEGORY_ID } from "@/constants/validation";
 
+let nextId = 4;
+
+const employeeTickets = [
+  { id: 1, subject: "Laptop screen flickering", priority: "high", status: "In Progress" },
+  { id: 2, subject: "Access request: Design folder", priority: "low", status: "Pending" },
+  { id: 3, subject: "VPN connection drops", priority: "medium", status: "Resolved" },
+];
 
 const agentTickets = [
   { id: 101, subject: "Password reset for M. Rao", requester: "Meera Rao", priority: "high", status: "Open" },
@@ -33,23 +39,16 @@ const recentActivity = [
   { id: 3, actor: "Aman Verma", action: "Created ticket #109", status: "Open" },
 ];
 
-
-
 /** Fetch the current user's tickets (Employee dashboard). */
-export async function fetchEmployeeTickets() {
-  const payload = await apiClient.get("/tickets");
-  return Array.isArray(payload) ? payload : (payload.content ?? []);
+export function fetchEmployeeTickets() {
+  return delay([...employeeTickets]);
 }
 
 /** Create a new ticket on behalf of the current employee. */
 export function createTicket({ subject, priority }) {
-  return apiClient.post("/tickets", {
-    title: subject,
-    description: subject,
-    priority: priority.toUpperCase(),
-    status: "OPEN",
-    categoryId: DEFAULT_CATEGORY_ID
-  });
+  const ticket = { id: nextId++, subject, priority, status: "Pending" };
+  employeeTickets.unshift(ticket);
+  return delay(ticket, 300);
 }
 
 /** Fetch tickets assigned to the current agent. */
@@ -86,11 +85,9 @@ export function fetchRecentActivity() {
 const TICKETS_ENDPOINT = "/tickets";
 
 /**
- * Normalizes the backend's `PageResponse<TicketResponse>` shape
- * (DeskFlow API Documentation v1.2, section 2B) into a consistent
- * shape for the Ticket Queue UI. Also tolerates a plain array or the
- * more common Spring Data field names (`content`/`number`), in case
- * the deployed API drifts from the doc.
+ * Normalizes the backend's `PageResponse<TicketResponse>` shape into a
+ * consistent shape for the UI. Tolerates plain arrays and Spring Data
+ * field names (`content`/`number`).
  */
 function normalizeTicketPage(payload) {
   if (Array.isArray(payload)) {
@@ -112,12 +109,8 @@ function normalizeTicketPage(payload) {
 }
 
 /**
- * Fetch a page of tickets from the backend. Params match the
- * documented `GET /tickets` contract exactly: `page`, `size`,
- * `search`, `status`, `priority`, `category` (UUID), `assignee`
- * (UUID), `sortBy`, `sortDir`. Pagination, search, filtering, and
- * sorting are always server-side - nothing here happens on the
- * client.
+ * Fetch a page of tickets from the backend.
+ * Params match the `GET /tickets` contract exactly.
  */
 export async function fetchTickets({
   page = 0,
@@ -150,6 +143,111 @@ export function fetchTicketById(ticketId) {
   return apiClient.get(`${TICKETS_ENDPOINT}/${ticketId}`);
 }
 
+/**
+ * Fetch a page of team tickets from the backend.
+ *
+ * Calls `GET /tickets/team`:
+ *   - AGENT: backend resolves the team from the JWT; no teamId needed.
+ *   - ADMIN: teamId must be supplied.
+ */
+export async function fetchTeamTickets({
+  teamId = "",
+  page = 0,
+  size = 10,
+  sortBy = "createdAt",
+  sortDir = "desc",
+} = {}) {
+  const params = { page, size, sortBy, sortDir };
+  if (teamId) params.teamId = teamId;
+
+  const payload = await apiClient.get(`${TICKETS_ENDPOINT}/team`, params);
+  return normalizeTicketPage(payload);
+}
+
+/**
+ * Fetch all tickets directly assigned to the authenticated agent.
+ * Calls `GET /tickets/my` (AGENT role only).
+ */
+export async function fetchMyTickets({
+  page = 0,
+  size = 10,
+  sortBy = "createdAt",
+  sortDir = "desc",
+} = {}) {
+  const payload = await apiClient.get(`${TICKETS_ENDPOINT}/my`, { page, size, sortBy, sortDir });
+  return normalizeTicketPage(payload);
+}
+
+/**
+ * Submit a new ticket, optionally with file attachments.
+ *
+ * Sends as multipart/form-data when files are present (required by
+ * the backend for attachment upload), or plain JSON otherwise.
+ *
+ * @param {{ title, description, priority, categoryId }} fields
+ * @param {File[]} [files]
+ * @returns {Promise<TicketResponse>}
+ */
+export function submitTicket(fields, files = []) {
+  if (files.length === 0) {
+    return apiClient.post(TICKETS_ENDPOINT, fields);
+  }
+
+  const formData = new FormData();
+
+  // Append ticket fields as a JSON blob named "ticket" (matches the
+  // backend's @RequestPart("ticket") parameter).
+  formData.append(
+    "ticket",
+    new Blob([JSON.stringify(fields)], { type: "application/json" })
+  );
+
+  files.forEach((file) => formData.append("files", file));
+
+  return apiClient.postForm(TICKETS_ENDPOINT, formData);
+}
+
+/**
+ * Update the status of a ticket in-place.
+ *
+ * Uses `PUT /tickets/{id}` (AGENT + ADMIN) with the full ticket body.
+ *
+ * @param {object} ticket    - The current ticket object from state.
+ * @param {string} newStatus - One of the valid Status enum values.
+ * @returns {Promise<TicketResponse>}
+ */
+export function updateTicketStatus(ticket, newStatus) {
+  return apiClient.put(`${TICKETS_ENDPOINT}/${ticket.id}`, {
+    title: ticket.title,
+    description: ticket.description,
+    priority: ticket.priority,
+    status: newStatus,
+    categoryId: ticket.categoryId,
+    assignedTo: ticket.assignedTo ?? null,
+  });
+}
+
+/**
+ * Assign a ticket to an agent via the full update endpoint.
+ *
+ * Uses `PUT /tickets/{id}` (AGENT + ADMIN) — the agent-accessible path.
+ * The ADMIN-only `PATCH /tickets/{id}/assign` endpoint is separate.
+ *
+ * @param {object} ticket       - The current ticket object from state.
+ * @param {string|null} agentId - UUID of the agent to assign, or null to unassign.
+ * @returns {Promise<TicketResponse>}
+ */
+export function assignTicketToAgent(ticket, agentId) {
+  return apiClient.put(`${TICKETS_ENDPOINT}/${ticket.id}`, {
+    title: ticket.title,
+    description: ticket.description,
+    priority: ticket.priority,
+    status: ticket.status,
+    categoryId: ticket.categoryId,
+    assignedTo: agentId ?? null,
+  });
+}
+
 /** Fetch comments for a single ticket. */
 export function fetchTicketComments(ticketId) {
   return apiClient.get(`${TICKETS_ENDPOINT}/${ticketId}/comments`);
@@ -163,5 +261,4 @@ export function createTicketComment(ticketId, commentData) {
 /** Fetch activity timeline/audit log for a single ticket. */
 export function fetchTicketActivities(ticketId) {
   return apiClient.get(`${TICKETS_ENDPOINT}/${ticketId}/activities`);
-}
-
+}

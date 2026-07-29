@@ -9,7 +9,11 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci && npm cache clean --force
 
-# Copy source and build
+# Accept the backend API URL from the CI pipeline (--build-arg)
+# Vite bakes VITE_* variables into the static bundle at build time
+ARG VITE_API_URL
+ENV VITE_API_URL=$VITE_API_URL
+
 COPY . .
 ARG VITE_APP_ENV
 ARG VITE_API_BASE_URL

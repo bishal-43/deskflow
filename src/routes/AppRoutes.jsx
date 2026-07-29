@@ -15,6 +15,7 @@ import AgentPerformance from "@/pages/admin/settings/pages/AgentPerformance";
 import ExecutiveSummary from "@/pages/admin/settings/pages/ExecutiveSummary";
 import TicketQueue from "@/pages/tickets/TicketQueue";
 import TicketDetail from "@/pages/tickets/TicketDetail";
+import TicketSubmission from "@/pages/tickets/TicketSubmission";
 import NotFound from "@/pages/common/NotFound";
 import { DASHBOARD_MAP } from "@/constants/auth";
 
@@ -148,6 +149,11 @@ export default function AppRoutes() {
         <Route
           path={ROUTES.TICKETS}
           element={<TicketsRoute />}
+        />
+
+        <Route
+          path={ROUTES.TICKET_NEW}
+          element={<TicketSubmission />}
         />
 
         <Route

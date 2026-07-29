@@ -13,13 +13,9 @@ import { fetchCategories } from "@/services/categoryService";
 import { formatEnumLabel } from "@/utils/formatters";
 import { STATUS_OPTIONS, PRIORITY_OPTIONS, SORT_BY_OPTIONS, SORT_DIR_OPTIONS } from "@/constants/ticketOptions";
 import "./Dashboard.css";
+import { USER_SEED_MAP } from "@/constants/users";
 
-const USER_SEED_MAP = {
-  "u1000000-0000-0000-0000-000000000001": "Suresh Kumar",
-  "u1000000-0000-0000-0000-000000000002": "Ramesh Kumar",
-  "u1000000-0000-0000-0000-000000000003": "Diksha Rajpurohit",
-  "u1000000-0000-0000-0000-000000000004": "Priya Sharma"
-};
+
 
 export default function EmployeeDashboard() {
   const [tickets, setTickets] = useState([]);
@@ -46,10 +42,10 @@ export default function EmployeeDashboard() {
   useEffect(() => {
     let active = true;
     Promise.all([fetchEmployeeTickets(), fetchCategories()])
-      .then(([ticketsData, catsData]) => {
+      .then(([ticketsData, categoriesData]) => {
         if (active) {
           setTickets(ticketsData || []);
-          setCategories(catsData || []);
+          setCategories(categoriesData || []);
         }
       })
       .catch((err) => {
@@ -64,9 +60,9 @@ export default function EmployeeDashboard() {
   }, []);
 
   const getCategoryName = (catId) => {
-    const cat = categories.find((c) => c.id === catId);
-    if (!cat) return "General";
-    return formatEnumLabel(cat.name);
+    const category = categories.find((c) => c.id === catId);
+    if (!category) return "General";
+    return formatEnumLabel(category.name);
   };
 
   const COLUMNS = [
