@@ -21,7 +21,10 @@ export default function MainLayout() {
       <Sidebar isOpen={isMobileSidebarOpen} onClose={closeMobileSidebar} />
 
       <div className="layout__main">
-        <Header onToggleSidebar={toggleMobileSidebar} isSidebarOpen={isMobileSidebarOpen} />
+        <Header
+          onToggleSidebar={toggleMobileSidebar}
+          isSidebarOpen={isMobileSidebarOpen}
+        />
 
         <Container>
           <Outlet />

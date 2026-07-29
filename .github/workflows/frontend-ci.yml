@@ -33,6 +33,8 @@ on:
   push:
     branches:
       - staging
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -74,6 +76,7 @@ jobs:
           tags: |
             type=raw,value=staging
             type=sha,prefix=sha-,format=short
+            type=ref,event=tag
 
       - name: Build & push
         uses: docker/build-push-action@v6
@@ -93,11 +96,15 @@ jobs:
       - name: Build summary
         run: |
           echo "### ✅ Image pushed to Docker Hub" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Tag | Image |" >> $GITHUB_STEP_SUMMARY
           echo "|-----|-------|" >> $GITHUB_STEP_SUMMARY
           echo "| staging | \`${{ env.IMAGE_NAME }}:staging\` |" >> $GITHUB_STEP_SUMMARY
-          echo "| sha     | \`${{ env.IMAGE_NAME }}:sha-${{ github.sha }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| sha-${GITHUB_SHA::7} | \`${{ env.IMAGE_NAME }}:sha-${GITHUB_SHA::7}\` |" >> $GITHUB_STEP_SUMMARY
 
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+          echo "| ${GITHUB_REF_NAME} | \`${{ env.IMAGE_NAME }}:${GITHUB_REF_NAME}\` |" >> $GITHUB_STEP_SUMMARY
+          fi
   # ===========================================================================
   # Job 2 – Deploy to EC2
   # Runs only after Job 1 succeeds.
@@ -150,7 +157,11 @@ jobs:
             echo " DeskFlow Frontend – Deployment started"
             echo "=========================================="
 
-            IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/deskflow-frontend:staging"
+            IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/deskflow-frontend:${{ github.ref_type == 'tag' && github.ref_name || 'staging' }}"
+
+
+
+            echo "Deploying $IMAGE"
 
             echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login \
               --username "${{ secrets.DOCKERHUB_USERNAME }}" \
@@ -158,18 +169,21 @@ jobs:
 
             docker stop deskflow-frontend || true
             docker rm deskflow-frontend || true
-            docker rmi "$IMAGE" || true
+            docker image rm -f "$IMAGE" || true
 
             docker pull "$IMAGE"
 
             docker run -d \
               --name deskflow-frontend \
               --restart unless-stopped \
-              -p 80:80 \
+              -p 127.0.0.1:3000:80 \
               "$IMAGE"
 
             docker image prune -f
 
             docker ps
 
+            echo "=========================================="
             echo "Deployment completed successfully."
+            echo "Image: $IMAGE"
+            echo "=========================================="

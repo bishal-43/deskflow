@@ -2,8 +2,8 @@ import { ROUTES } from "./routes";
 
 export const DASHBOARD_MAP = {
   employee: ROUTES.EMPLOYEE_DASHBOARD,
-  agent: ROUTES.AGENT_DASHBOARD,
-  admin: ROUTES.ADMIN_SETTINGS_SLA_ROUTING,
+  agent: ROUTES.AGENT_TEAM_QUEUE,
+  admin: ROUTES.ADMIN_DASHBOARD,
 };
 
 export const STORAGE_KEYS = {
