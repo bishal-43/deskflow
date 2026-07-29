@@ -6,6 +6,10 @@
   padding: 0 var(--space-xl);
   background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  flex-shrink: 0;
 }
 
 .header__left,
@@ -61,65 +65,34 @@
   color: var(--color-primary);
 }
 
+.header__notification-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  background-color: transparent;
+  cursor: pointer;
+  position: relative;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.header__notification-btn:hover {
+  background-color: var(--color-background);
+  color: var(--color-primary);
+}
+
 .header__title {
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text);
 }
 
-.header__center-slot {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  max-width: 28rem;
-}
-
-.header__user {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-}
-
-.header__user-info {
-  display: flex;
-  align-items: center;
-  gap: var(--space-lg);
-  border-left: 1px solid var(--color-border);
-  padding-left: var(--space-lg);
-}
-
-.header__role-badge {
-  font-size: var(--font-size-xs);
-  color: var(--color-primary);
-  font-weight: var(--font-weight-semibold);
-  margin-left: 0.125rem;
-}
-
-.header__logout-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background-color: transparent;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.header__logout-btn:hover {
-  background-color: rgba(220, 38, 38, 0.08);
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-[data-theme="dark"] .header__logout-btn:hover {
-  background-color: rgba(239, 68, 68, 0.1);
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
 
 @media (max-width: 47.9375rem) {
   .header {
@@ -128,28 +101,5 @@
 
   .header__menu-btn {
     display: inline-flex;
-  }
-
-  .header__welcome-text {
-    display: none;
-  }
-
-  .header__user-info {
-    gap: var(--space-sm);
-    padding-left: var(--space-sm);
-  }
-}
-
-@media (max-width: 30rem) {
-  .header__title {
-    font-size: var(--font-size-lg);
-  }
-
-  .header__logout-text {
-    display: none;
-  }
-
-  .header__logout-btn {
-    padding: var(--space-xs) var(--space-sm);
   }
 }

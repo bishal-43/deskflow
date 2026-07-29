@@ -1,4 +1,4 @@
-import { LuMoon, LuSun, LuLogOut, LuMenu } from "react-icons/lu";
+import { LuMoon, LuSun, LuMenu, LuBell } from "react-icons/lu";
 import PropTypes from "prop-types";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/hooks/useAuth";
@@ -6,9 +6,7 @@ import "./Header.css";
 
 export default function Header({ onToggleSidebar = () => {}, isSidebarOpen = false }) {
   const { theme, toggleTheme } = useTheme();
-  const { user, role, logout } = useAuth();
-
-  const displayRole = role ? role.charAt(0).toUpperCase() + role.slice(1) : "";
+  const { role } = useAuth();
 
   // Employees have search/filter controls in the page itself — no title needed
   const showTitle = role !== "employee";
@@ -34,6 +32,15 @@ export default function Header({ onToggleSidebar = () => {}, isSidebarOpen = fal
       <div className="header__right">
         <button
           type="button"
+          className="header__notification-btn"
+          aria-label="Notifications"
+          title="Notifications"
+        >
+          <LuBell size={18} aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
           className="header__theme-toggle"
           onClick={toggleTheme}
           aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
@@ -42,27 +49,6 @@ export default function Header({ onToggleSidebar = () => {}, isSidebarOpen = fal
         >
           {theme === "light" ? <LuMoon size={18} aria-hidden="true" /> : <LuSun size={18} aria-hidden="true" />}
         </button>
-
-        {user && (
-          <div className="header__user-info" aria-label="User information">
-            <span className="header__user">
-              <span className="header__welcome-text">Welcome, </span>
-              <strong>{user.name}</strong>
-              <span className="header__role-badge">({displayRole})</span>
-            </span>
-
-            <button
-              type="button"
-              className="header__logout-btn"
-              onClick={logout}
-              aria-label="Log out"
-              title="Log out"
-            >
-              <LuLogOut size={15} aria-hidden="true" />
-              <span className="header__logout-text">Logout</span>
-            </button>
-          </div>
-        )}
       </div>
     </header>
   );

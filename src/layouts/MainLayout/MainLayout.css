@@ -1,9 +1,9 @@
 .layout {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
   width: 100%;
   max-width: 100vw;
-  overflow-x: hidden;
+  overflow: hidden;
   background-color: var(--color-background);
 }
 
@@ -12,5 +12,6 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
   overflow-x: hidden;
-}
+}
