@@ -1,0 +1,220 @@
+.admin-settings-sidebar {
+  width: 16rem;
+  background-color: #0f172a; /* Premium dark navy/slate background */
+  color: #94a3b8; /* Cool gray for secondary text */
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #1e293b;
+  position: sticky;
+  top: 0;
+  height: calc(100vh - 72px); /* Under header if main header is sticky */
+  flex-shrink: 0;
+  transition: width var(--transition-normal), transform var(--transition-normal);
+  z-index: 10;
+}
+
+.admin-settings-sidebar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-lg);
+  border-bottom: 1px solid #1e293b;
+  height: 4rem;
+}
+
+.admin-settings-sidebar__title {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.1em;
+  color: #38bdf8; /* Vibrant light blue header color */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-settings-sidebar__mobile-close {
+  display: none;
+  color: #94a3b8;
+  padding: var(--space-xs);
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast);
+}
+
+.admin-settings-sidebar__mobile-close:hover {
+  color: #f8fafc;
+}
+
+.admin-settings-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-md);
+  gap: var(--space-sm);
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* Large navigation item design */
+.admin-settings-sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: 0.85rem var(--space-md);
+  border-radius: 0.625rem; /* Rounded active/hover states */
+  color: #94a3b8;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.admin-settings-sidebar__link-icon {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: #64748b;
+  transition: color var(--transition-fast);
+}
+
+.admin-settings-sidebar__link:hover {
+  background-color: #1e293b;
+  color: #f8fafc;
+}
+
+.admin-settings-sidebar__link:hover .admin-settings-sidebar__link-icon {
+  color: #38bdf8;
+}
+
+.admin-settings-sidebar__link--active {
+  background-color: var(--color-primary, #2563eb);
+  color: #ffffff !important;
+}
+
+.admin-settings-sidebar__link--active .admin-settings-sidebar__link-icon {
+  color: #ffffff !important;
+}
+
+/* Toggle collapse button */
+.admin-settings-sidebar__toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+  border-top: 1px solid #1e293b;
+  color: #64748b;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.admin-settings-sidebar__toggle-btn:hover {
+  background-color: #1e293b;
+  color: #f8fafc;
+}
+
+/* Overlay for Mobile Drawer */
+.admin-settings-sidebar__overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  z-index: 150;
+  animation: fadeIn var(--transition-fast) ease-out;
+}
+
+/* Collapsed Sidebar State (Desktop / Tablet) */
+.admin-settings-sidebar--collapsed {
+  width: 5rem;
+}
+
+.admin-settings-sidebar--collapsed .admin-settings-sidebar__title,
+.admin-settings-sidebar--collapsed .admin-settings-sidebar__link-text {
+  display: none;
+}
+
+.admin-settings-sidebar--collapsed .admin-settings-sidebar__header {
+  justify-content: center;
+}
+
+.admin-settings-sidebar--collapsed .admin-settings-sidebar__link {
+  justify-content: center;
+  padding: 0.85rem;
+}
+
+/* Responsive Rules */
+
+/* Tablet collapse default triggers at 1024px / 64rem */
+@media (max-width: 64rem) {
+  .admin-settings-sidebar {
+    width: 5rem;
+  }
+  .admin-settings-sidebar .admin-settings-sidebar__title,
+  .admin-settings-sidebar .admin-settings-sidebar__link-text {
+    display: none;
+  }
+  .admin-settings-sidebar .admin-settings-sidebar__header {
+    justify-content: center;
+  }
+  .admin-settings-sidebar .admin-settings-sidebar__link {
+    justify-content: center;
+    padding: 0.85rem;
+  }
+  
+  /* If explicitly expanded */
+  .admin-settings-sidebar:not(.admin-settings-sidebar--collapsed) {
+    width: 16rem;
+  }
+  .admin-settings-sidebar:not(.admin-settings-sidebar--collapsed) .admin-settings-sidebar__title,
+  .admin-settings-sidebar:not(.admin-settings-sidebar--collapsed) .admin-settings-sidebar__link-text {
+    display: block;
+  }
+  .admin-settings-sidebar:not(.admin-settings-sidebar--collapsed) .admin-settings-sidebar__header {
+    justify-content: space-between;
+  }
+  .admin-settings-sidebar:not(.admin-settings-sidebar--collapsed) .admin-settings-sidebar__link {
+    justify-content: flex-start;
+    padding: 0.85rem var(--space-md);
+  }
+}
+
+/* Mobile drawer default triggers at 768px / 48rem */
+@media (max-width: 48rem) {
+  .admin-settings-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    height: 100vh;
+    width: 16rem;
+    transform: translateX(-100%);
+    z-index: 200;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .admin-settings-sidebar--mobile-open {
+    transform: translateX(0);
+  }
+
+  .admin-settings-sidebar__overlay {
+    display: block;
+  }
+
+  .admin-settings-sidebar__mobile-close {
+    display: block;
+  }
+
+  /* Make links visible in mobile drawer */
+  .admin-settings-sidebar .admin-settings-sidebar__title,
+  .admin-settings-sidebar .admin-settings-sidebar__link-text {
+    display: block !important;
+  }
+  .admin-settings-sidebar .admin-settings-sidebar__header {
+    justify-content: space-between !important;
+  }
+  .admin-settings-sidebar .admin-settings-sidebar__link {
+    justify-content: flex-start !important;
+    padding: 0.85rem var(--space-md) !important;
+  }
+
+  /* Hide toggle button on mobile since drawer uses menu toggle */
+  .admin-settings-sidebar__toggle-btn {
+    display: none;
+  }
+}

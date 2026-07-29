@@ -7,6 +7,12 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import Login from "@/pages/auth/Login";
 import EmployeeDashboard from "@/pages/employee/Dashboard";
 import AdminDashboard from "@/pages/admin/Dashboard";
+import AdminSettingsLayout from "@/pages/admin/settings/components/AdminSettingsLayout";
+import SlaRouting from "@/pages/admin/settings/pages/SlaRouting";
+import TeamsAgents from "@/pages/admin/settings/pages/TeamsAgents";
+import SupportOps from "@/pages/admin/settings/pages/SupportOps";
+import AgentPerformance from "@/pages/admin/settings/pages/AgentPerformance";
+import ExecutiveSummary from "@/pages/admin/settings/pages/ExecutiveSummary";
 import TicketQueue from "@/pages/tickets/TicketQueue";
 import TicketDetail from "@/pages/tickets/TicketDetail";
 import NotFound from "@/pages/common/NotFound";
@@ -100,6 +106,47 @@ export default function AppRoutes() {
               <AdminDashboard />
             </ProtectedRoute>
           }
+        />
+
+        {/* Admin Settings nested routes */}
+        <Route
+          path={ROUTES.ADMIN_SETTINGS}
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminSettingsLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route
+            index
+            element={<Navigate to={ROUTES.ADMIN_SETTINGS_TEAMS_AGENTS} replace />}
+          />
+          <Route
+            path="sla-routing"
+            element={<SlaRouting />}
+          />
+          <Route
+            path="teams-agents"
+            element={<TeamsAgents />}
+          />
+          <Route
+            path="support-ops"
+            element={<SupportOps />}
+          />
+          <Route
+            path="agent-performance"
+            element={<AgentPerformance />}
+          />
+          <Route
+            path="executive-summary"
+            element={<ExecutiveSummary />}
+          />
+        </Route>
+
+        {/* Legacy redirect for old Configuration page bookmarking */}
+        <Route
+          path="/admin/configuration"
+          element={<Navigate to={ROUTES.ADMIN_SETTINGS_TEAMS_AGENTS} replace />}
         />
 
         <Route

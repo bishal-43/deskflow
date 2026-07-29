@@ -4,6 +4,7 @@ import {
   LuShieldCheck,
   LuTicket,
   LuPlus,
+  LuSettings,
 } from "react-icons/lu";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -23,6 +24,7 @@ const NAV_ITEMS_BY_ROLE = {
   ],
   admin: [
     { to: ROUTES.ADMIN_DASHBOARD, label: "Admin", icon: LuShieldCheck },
+    { to: ROUTES.ADMIN_SETTINGS, label: "Settings", icon: LuSettings },
   ],
 };
 
@@ -44,6 +46,9 @@ export default function Sidebar() {
     }
     if (to === ROUTES.EMPLOYEE_DASHBOARD) {
       return location.pathname === to && !location.search.includes("tab=new-ticket");
+    }
+    if (to === ROUTES.ADMIN_SETTINGS) {
+      return location.pathname.startsWith(to);
     }
     return location.pathname === to;
   };

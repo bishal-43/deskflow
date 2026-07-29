@@ -122,6 +122,21 @@ export const apiClient = {
       body: JSON.stringify(data),
       ...options,
     }),
+  put: (path, data, options = {}) =>
+    request(path, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers,
+      },
+      body: JSON.stringify(data),
+      ...options,
+    }),
+  delete: (path, options = {}) =>
+    request(path, {
+      method: "DELETE",
+      ...options,
+    }),
 };
 
 export default apiClient;
