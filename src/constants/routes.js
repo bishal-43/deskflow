@@ -8,6 +8,7 @@ export const ROUTES = {
 
   // Agent
   AGENT_DASHBOARD: "/agent/dashboard",
+  AGENT_TEAM_QUEUE: "/agent/team-queue",
 
   // Admin
   ADMIN_DASHBOARD: "/admin/dashboard",
@@ -19,5 +20,4 @@ export const ROUTES = {
 
   // Common
   NOT_FOUND: "*",
-
 };

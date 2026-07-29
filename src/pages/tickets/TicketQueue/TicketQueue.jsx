@@ -58,7 +58,7 @@ export default function TicketQueue() {
 
   const categoryNameById = useMemo(() => {
     const map = new Map();
-    categories.forEach((cat) => map.set(cat.id, cat.name));
+    categories.forEach((cat) => map.set(String(cat.id), formatEnumLabel(cat.name)));
     return map;
   }, [categories]);
 
@@ -69,7 +69,10 @@ export default function TicketQueue() {
       {
         key: "categoryId",
         header: "Category",
-        render: (value) => categoryNameById.get(value) || "—",
+        render: (value) => {
+          const name = value ? categoryNameById.get(String(value)) : null;
+          return name || "—";
+        },
       },
       {
         key: "priority",
@@ -206,6 +209,8 @@ export default function TicketQueue() {
                 type="button"
                 className="ticket-queue-clear-btn"
                 onClick={handleClearFilters}
+                aria-label="Clear all active filters"
+                title="Clear all active filters"
               >
                 Clear filters
               </button>

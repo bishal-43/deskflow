@@ -9,9 +9,12 @@ const STATUS_CLASS_MAP = {
   resolved: "status-badge--success",
 
   pending: "status-badge--warning",
+  triaged: "status-badge--warning",
   "in progress": "status-badge--info",
+  "on hold": "status-badge--secondary",
 
   rejected: "status-badge--danger",
+  urgent: "status-badge--danger",
   closed: "status-badge--secondary",
 
   open: "status-badge--primary",

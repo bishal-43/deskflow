@@ -1,19 +1,7 @@
 // Matches the backend's documented `status` enum exactly.
-export const STATUS_OPTIONS = [
-  { value: "OPEN", label: "Open" },
-  { value: "TRIAGED", label: "Triaged" },
-  { value: "IN_PROGRESS", label: "In Progress" },
-  { value: "ON_HOLD", label: "On Hold" },
-  { value: "RESOLVED", label: "Resolved" },
-  { value: "CLOSED", label: "Closed" },
-];
-
-export const PRIORITY_OPTIONS = [
-  { value: "LOW", label: "Low" },
-  { value: "MEDIUM", label: "Medium" },
-  { value: "HIGH", label: "High" },
-  { value: "URGENT", label: "Urgent" },
-];
+// These re-export from `@/constants/ticket` so there is a single source
+// of truth for both the submission form and the queue filter options.
+export { STATUS_OPTIONS, PRIORITY_OPTIONS } from "@/constants/ticket";
 
 // Matches the backend's documented `sortBy` values exactly.
 export const SORT_BY_OPTIONS = [

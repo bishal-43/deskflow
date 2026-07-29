@@ -52,9 +52,59 @@ export function buildTicketTimeline(ticket) {
 
   return steps.filter((step) => Boolean(step.timestamp));
 }
+
+/**
+ * formatFileSize
+ *
+ * Converts a byte count into a human-readable string.
+ *
+ * @example formatFileSize(1536) // "1.5 KB"
+ */
 export function formatFileSize(bytes) {
   if (bytes === null || bytes === undefined) return "";
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/**
+ * formatSlaCountdown
+ *
+ * Returns a concise SLA time display given an ISO/datetime due value:
+ *   - Positive remaining → "2d 4h", "3h 12m", "45m", "< 1m"
+ *   - Warning (< 2h)     → label + warning: true
+ *   - Already breached   → "Breached" (negative remaining time)
+ *   - No value           → "—"
+ *
+ * Callers can use the returned `breached` / `warning` flags to apply
+ * a visual style without re-parsing the value.
+ *
+ * @param {string|null} value - ISO datetime string from the backend (slaDueAt)
+ * @returns {{ label: string, breached: boolean, warning: boolean }}
+ *
+ * @example
+ * const { label, breached, warning } = formatSlaCountdown(ticket.slaDueAt);
+ */
+export function formatSlaCountdown(value) {
+  if (!value) return { label: "—", breached: false, warning: false };
+
+  const due = new Date(value);
+  if (Number.isNaN(due.getTime())) return { label: "—", breached: false, warning: false };
+
+  const diffMs = due.getTime() - Date.now();
+
+  if (diffMs <= 0) return { label: "Breached", breached: true, warning: false };
+
+  const totalMinutes = Math.floor(diffMs / 60_000);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+
+  // Warning threshold: less than 2 hours remaining
+  const warning = totalMinutes < 120;
+
+  if (days > 0) return { label: `${days}d ${hours}h`, breached: false, warning };
+  if (hours > 0) return { label: `${hours}h ${minutes}m`, breached: false, warning };
+  if (minutes > 0) return { label: `${minutes}m`, breached: false, warning };
+  return { label: "< 1m", breached: false, warning: true };
 }

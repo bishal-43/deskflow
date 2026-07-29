@@ -2,7 +2,7 @@ import { ROUTES } from "./routes";
 
 export const DASHBOARD_MAP = {
   employee: ROUTES.EMPLOYEE_DASHBOARD,
-  agent: ROUTES.AGENT_DASHBOARD,
+  agent: ROUTES.AGENT_TEAM_QUEUE,
   admin: ROUTES.ADMIN_DASHBOARD,
 };
 

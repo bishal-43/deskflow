@@ -1,15 +1,12 @@
-Sidebar.jsx
-
-
 import { NavLink } from "react-router-dom";
 import PropTypes from "prop-types";
 import {
-  LuLayoutDashboard,
   LuUserCog,
   LuShieldCheck,
   LuTicket,
   LuUsers,
   LuX,
+  LuCirclePlus,
 } from "react-icons/lu";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -21,8 +18,8 @@ import "./Sidebar.css";
  */
 const NAV_ITEMS_BY_ROLE = {
   employee: [
-    { to: ROUTES.EMPLOYEE_DASHBOARD, label: "Employee", icon: LuLayoutDashboard },
-    { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
+    { to: ROUTES.EMPLOYEE_DASHBOARD, label: "My Tickets", icon: LuTicket },
+    { to: ROUTES.TICKET_NEW, label: "New Ticket", icon: LuCirclePlus },
   ],
   agent: [
     { to: ROUTES.AGENT_TEAM_QUEUE, label: "Team Queue", icon: LuUsers },
@@ -40,7 +37,7 @@ const NAV_ITEMS_BY_ROLE = {
  * Primary application navigation shown inside `MainLayout`.
  * Filters links according to the authenticated user's role.
  */
-export default function Sidebar({ isOpen = false, onClose = () => { } }) {
+export default function Sidebar({ isOpen = false, onClose = () => {} }) {
   const { role } = useAuth();
   const navItems = NAV_ITEMS_BY_ROLE[role] || [];
 
@@ -51,7 +48,7 @@ export default function Sidebar({ isOpen = false, onClose = () => { } }) {
         onClick={onClose}
         aria-hidden="true"
       />
-      <aside className={`sidebar ${isOpen ? "sidebar--open" : ""}`}>
+      <aside id="sidebar" className={`sidebar ${isOpen ? "sidebar--open" : ""}`}>
         <div className="sidebar__header">
           <div className="sidebar__logo">
             <h1>DeskFlow</h1>
