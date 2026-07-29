@@ -247,3 +247,37 @@ export function assignTicketToAgent(ticket, agentId) {
     assignedTo: agentId ?? null,
   });
 }
+
+/**
+ * Fetch all comments for a ticket.
+ * Calls `GET /tickets/{id}/comments`.
+ *
+ * @param {string} ticketId
+ * @returns {Promise<CommentResponse[]>}
+ */
+export function fetchTicketComments(ticketId) {
+  return apiClient.get(`${TICKETS_ENDPOINT}/${ticketId}/comments`);
+}
+
+/**
+ * Post a new comment (or reply) on a ticket.
+ * Calls `POST /tickets/{id}/comments`.
+ *
+ * @param {string} ticketId
+ * @param {{ content: string, parentId?: string, userId?: string }} payload
+ * @returns {Promise<CommentResponse>}
+ */
+export function createTicketComment(ticketId, payload) {
+  return apiClient.post(`${TICKETS_ENDPOINT}/${ticketId}/comments`, payload);
+}
+
+/**
+ * Fetch the activity timeline for a ticket.
+ * Calls `GET /tickets/{id}/activities`.
+ *
+ * @param {string} ticketId
+ * @returns {Promise<ActivityResponse[]>}
+ */
+export function fetchTicketActivities(ticketId) {
+  return apiClient.get(`${TICKETS_ENDPOINT}/${ticketId}/activities`);
+}

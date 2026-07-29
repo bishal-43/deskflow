@@ -7,6 +7,7 @@ import {
   LuTicket,
   LuUsers,
   LuX,
+  LuPlusCircle,
 } from "react-icons/lu";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -18,8 +19,8 @@ import "./Sidebar.css";
  */
 const NAV_ITEMS_BY_ROLE = {
   employee: [
-    { to: ROUTES.EMPLOYEE_DASHBOARD, label: "Employee", icon: LuLayoutDashboard },
-    { to: ROUTES.TICKETS, label: "Tickets", icon: LuTicket },
+    { to: ROUTES.EMPLOYEE_DASHBOARD, label: "My Tickets", icon: LuTicket },
+    { to: ROUTES.TICKETS, label: "New Ticket", icon: LuPlusCircle },
   ],
   agent: [
     { to: ROUTES.AGENT_TEAM_QUEUE, label: "Team Queue", icon: LuUsers },
@@ -48,7 +49,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
         onClick={onClose}
         aria-hidden="true"
       />
-      <aside className={`sidebar ${isOpen ? "sidebar--open" : ""}`}>
+      <aside id="sidebar" className={`sidebar ${isOpen ? "sidebar--open" : ""}`}>
         <div className="sidebar__header">
           <div className="sidebar__logo">
             <h1>DeskFlow</h1>

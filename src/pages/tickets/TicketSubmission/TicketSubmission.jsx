@@ -73,7 +73,6 @@ export default function TicketSubmission() {
 
       <Card padding="lg">
         <form onSubmit={handleSubmit} className="ticket-submission-form" noValidate>
-
           {/* ── Section 1: Core details ─────────────────── */}
           <section className="ticket-submission-form__section" aria-labelledby="section-details">
             <div className="ticket-submission-form__section-header">
@@ -232,13 +231,18 @@ export default function TicketSubmission() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => navigate(ROUTES.TICKETS)}
+              onClick={() => navigate(ROUTES.EMPLOYEE_DASHBOARD)}
               disabled={isSubmitting}
+              aria-label="Cancel and go back to dashboard"
             >
               Cancel
             </Button>
 
-            <Button type="submit" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              aria-label={isSubmitting ? "Submitting ticket" : "Submit ticket"}
+            >
               {isSubmitting ? "Submitting…" : "Submit ticket"}
             </Button>
           </div>

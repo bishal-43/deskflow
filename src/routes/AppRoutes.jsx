@@ -9,7 +9,6 @@ import EmployeeDashboard from "@/pages/employee/Dashboard";
 import AgentDashboard from "@/pages/agent/Dashboard";
 import AgentTeamQueue from "@/pages/agent/TeamQueue";
 import AdminDashboard from "@/pages/admin/Dashboard";
-import TicketQueue from "@/pages/tickets/TicketQueue";
 import TicketDetail from "@/pages/tickets/TicketDetail";
 import TicketSubmission from "@/pages/tickets/TicketSubmission";
 import NotFound from "@/pages/common/NotFound";
@@ -30,6 +29,25 @@ function HomeRedirect() {
   }
 
   return <Navigate to={DASHBOARD_MAP[role] || ROUTES.LOGIN} replace />;
+}
+
+/**
+ * TicketsRoute
+ *
+ * For employees: renders the TicketSubmission form.
+ * Redirects agents and admins to their dashboard.
+ */
+function TicketsRoute() {
+  const { role } = useAuth();
+
+  if (role === "agent") {
+    return <Navigate to={ROUTES.AGENT_DASHBOARD} replace />;
+  }
+  if (role === "admin") {
+    return <Navigate to={ROUTES.ADMIN_DASHBOARD} replace />;
+  }
+
+  return <TicketSubmission />;
 }
 
 export default function AppRoutes() {
@@ -96,16 +114,12 @@ export default function AppRoutes() {
 
         <Route
           path={ROUTES.TICKETS}
-          element={
-            <ProtectedRoute allowedRoles={["employee", "admin"]}>
-              <TicketQueue />
-            </ProtectedRoute>
-          }
+          element={<TicketsRoute />}
         />
 
         <Route
           path={ROUTES.TICKET_NEW}
-          element={<TicketSubmission />}
+          element={<Navigate to={ROUTES.TICKETS} replace />}
         />
 
         <Route

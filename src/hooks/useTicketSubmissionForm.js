@@ -123,7 +123,7 @@ export function useTicketSubmissionForm() {
 
         await submitTicket(ticketPayload, files);
         showToast.success("Ticket submitted successfully!");
-        navigate(ROUTES.TICKETS);
+        navigate(ROUTES.EMPLOYEE_DASHBOARD);
       } catch (err) {
         showToast.error(err?.message || "Failed to submit ticket. Please try again.");
       } finally {

@@ -40,7 +40,7 @@ export async function login(email, password) {
     if (error && error.message && !error.message.startsWith("Request failed with status")) {
       errorMessage = error.message;
     }
-    throw new Error(errorMessage);
+    throw new Error(errorMessage, { cause: error });
   }
 }
 

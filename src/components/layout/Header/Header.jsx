@@ -4,12 +4,6 @@ import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/hooks/useAuth";
 import "./Header.css";
 
-/**
- * Header
- *
- * Top bar shown inside `MainLayout`. Hosts the app title, hamburger toggle for mobile,
- * global theme toggle, user badge, and logout actions.
- */
 export default function Header({ onToggleSidebar = () => {}, isSidebarOpen = false }) {
   const { theme, toggleTheme } = useTheme();
   const { user, role, logout } = useAuth();
@@ -19,6 +13,9 @@ export default function Header({ onToggleSidebar = () => {}, isSidebarOpen = fal
   };
 
   const displayRole = role ? role.charAt(0).toUpperCase() + role.slice(1) : "";
+
+  // Employees have search/filter controls in the page itself — no title needed
+  const showTitle = role !== "employee";
 
   return (
     <header className="header">
@@ -34,7 +31,8 @@ export default function Header({ onToggleSidebar = () => {}, isSidebarOpen = fal
         >
           <LuMenu size={20} aria-hidden="true" />
         </button>
-        <h2 className="header__title">DeskFlow</h2>
+
+        {showTitle && <h2 className="header__title">DeskFlow</h2>}
       </div>
 
       <div className="header__right">
@@ -50,16 +48,11 @@ export default function Header({ onToggleSidebar = () => {}, isSidebarOpen = fal
         </button>
 
         {user && (
-          <div
-            className="header__user-info"
-            aria-label="User information"
-          >
+          <div className="header__user-info" aria-label="User information">
             <span className="header__user">
               <span className="header__welcome-text">Welcome, </span>
               <strong>{user.name}</strong>
-              <span className="header__role-badge">
-                ({displayRole})
-              </span>
+              <span className="header__role-badge">({displayRole})</span>
             </span>
 
             <button

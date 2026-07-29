@@ -136,6 +136,9 @@ export function useTicketQueue() {
 
     setPage: (nextPage) => updateParams({ page: nextPage }),
 
+    // Expose updateParams so callers can batch multiple filter changes in one URL update
+    updateParams,
+
     retry: () => setRetryToken((token) => token + 1),
   };
 }
