@@ -163,20 +163,15 @@ export default function SlaRouting() {
       return;
     }
 
+    const ruleToUpdate = slaRules.find((rule) => rule.id === ruleId);
+    if (!ruleToUpdate) return;
+
     setIsSlaSaving(true);
     try {
-      const updatedRules = slaRules.map((rule) => {
-        if (rule.id === ruleId) {
-          return {
-            ...rule,
-            responseTimeHours: responseVal,
-            resolutionTimeHours: resolutionVal,
-          };
-        }
-        return rule;
+      await slaService.updateSlaRule(ruleToUpdate.priority, {
+        responseTimeHours: responseVal,
+        resolutionTimeHours: resolutionVal,
       });
-
-      await slaService.updateSlaRules(updatedRules);
       showToast.success("SLA rules updated successfully.");
       cancelEditing();
       await fetchSlaData();

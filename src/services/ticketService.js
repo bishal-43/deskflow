@@ -10,14 +10,7 @@
 
 import apiClient from "@/services/apiClient";
 import { delayWithValue as delay } from "@/utils/delay";
-
-let nextId = 4;
-
-const employeeTickets = [
-  { id: 1, subject: "Laptop screen flickering", priority: "high", status: "In Progress" },
-  { id: 2, subject: "Access request: Design folder", priority: "low", status: "Pending" },
-  { id: 3, subject: "VPN connection drops", priority: "medium", status: "Resolved" },
-];
+import { DEFAULT_CATEGORY_ID } from "@/constants/validation";
 
 const agentTickets = [
   { id: 101, subject: "Password reset for M. Rao", requester: "Meera Rao", priority: "high", status: "Open" },
@@ -40,15 +33,20 @@ const recentActivity = [
 ];
 
 /** Fetch the current user's tickets (Employee dashboard). */
-export function fetchEmployeeTickets() {
-  return delay([...employeeTickets]);
+export async function fetchEmployeeTickets() {
+  const payload = await apiClient.get("/tickets");
+  return Array.isArray(payload) ? payload : (payload.content ?? []);
 }
 
 /** Create a new ticket on behalf of the current employee. */
 export function createTicket({ subject, priority }) {
-  const ticket = { id: nextId++, subject, priority, status: "Pending" };
-  employeeTickets.unshift(ticket);
-  return delay(ticket, 300);
+  return apiClient.post("/tickets", {
+    title: subject,
+    description: subject,
+    priority: priority.toUpperCase(),
+    status: "OPEN",
+    categoryId: DEFAULT_CATEGORY_ID
+  });
 }
 
 /** Fetch tickets assigned to the current agent. */
