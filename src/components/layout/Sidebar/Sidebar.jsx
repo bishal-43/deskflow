@@ -9,6 +9,7 @@ import {
   LuTrendingUp,
   LuX,
   LuCirclePlus,
+  LuLayoutDashboard,
 } from "react-icons/lu";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/hooks/useAuth";
