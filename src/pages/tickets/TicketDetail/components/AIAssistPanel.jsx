@@ -168,7 +168,24 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
     setIsCategoryUpdating(true);
     setCategoryUpdateError("");
     try {
-      await updateTicket(ticket, { categoryId: suggestedCategoryUuid });
+      const selectedName = categoryMap[suggestedCategoryUuid] || categoryPrediction?.category;
+      const aiFeedback = {
+        predictedCategory: categoryPrediction?.category || null,
+        selectedCategory: selectedName,
+        categoryAccepted: true,
+        predictedPriority: priorityPrediction?.priority || null,
+        selectedPriority: ticket.priority,
+        priorityAccepted: priorityPrediction ? (ticket.priority === priorityPrediction.priority.toUpperCase()) : false,
+        predictionConfidence: {
+          category: categoryPrediction?.confidence || null,
+          priority: priorityPrediction?.confidence || null
+        }
+      };
+
+      await updateTicket(ticket, { 
+        categoryId: suggestedCategoryUuid,
+        aiFeedback
+      });
       if (onUpdateSuccess) onUpdateSuccess();
     } catch (err) {
       setCategoryUpdateError(err.message || "Failed to update category.");
@@ -183,7 +200,24 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
     setIsCategoryUpdating(true);
     setCategoryUpdateError("");
     try {
-      await updateTicket(ticket, { categoryId: selectedCategoryOverride });
+      const selectedName = categoryMap[selectedCategoryOverride] || null;
+      const aiFeedback = {
+        predictedCategory: categoryPrediction?.category || null,
+        selectedCategory: selectedName,
+        categoryAccepted: false,
+        predictedPriority: priorityPrediction?.priority || null,
+        selectedPriority: ticket.priority,
+        priorityAccepted: priorityPrediction ? (ticket.priority === priorityPrediction.priority.toUpperCase()) : false,
+        predictionConfidence: {
+          category: categoryPrediction?.confidence || null,
+          priority: priorityPrediction?.confidence || null
+        }
+      };
+
+      await updateTicket(ticket, { 
+        categoryId: selectedCategoryOverride,
+        aiFeedback
+      });
       setIsOverridingCategory(false);
       if (onUpdateSuccess) onUpdateSuccess();
     } catch (err) {
@@ -200,7 +234,24 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
     setIsPriorityUpdating(true);
     setPriorityUpdateError("");
     try {
-      await updateTicket(ticket, { priority: priorityVal });
+      const currentCatName = categoryMap[ticket.categoryId] || ticket.categoryName || null;
+      const aiFeedback = {
+        predictedCategory: categoryPrediction?.category || null,
+        selectedCategory: currentCatName,
+        categoryAccepted: categoryPrediction ? (currentCatName?.toLowerCase().replace(/_/g, " ").trim() === categoryPrediction.category.toLowerCase().replace(/_/g, " ").trim()) : false,
+        predictedPriority: priorityPrediction?.priority || null,
+        selectedPriority: priorityPrediction?.priority || null,
+        priorityAccepted: true,
+        predictionConfidence: {
+          category: categoryPrediction?.confidence || null,
+          priority: priorityPrediction?.confidence || null
+        }
+      };
+
+      await updateTicket(ticket, { 
+        priority: priorityVal,
+        aiFeedback
+      });
       if (onUpdateSuccess) onUpdateSuccess();
     } catch (err) {
       setPriorityUpdateError(err.message || "Failed to update priority.");
@@ -215,7 +266,24 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
     setIsPriorityUpdating(true);
     setPriorityUpdateError("");
     try {
-      await updateTicket(ticket, { priority: selectedPriorityOverride });
+      const currentCatName = categoryMap[ticket.categoryId] || ticket.categoryName || null;
+      const aiFeedback = {
+        predictedCategory: categoryPrediction?.category || null,
+        selectedCategory: currentCatName,
+        categoryAccepted: categoryPrediction ? (currentCatName?.toLowerCase().replace(/_/g, " ").trim() === categoryPrediction.category.toLowerCase().replace(/_/g, " ").trim()) : false,
+        predictedPriority: priorityPrediction?.priority || null,
+        selectedPriority: selectedPriorityOverride,
+        priorityAccepted: false,
+        predictionConfidence: {
+          category: categoryPrediction?.confidence || null,
+          priority: priorityPrediction?.confidence || null
+        }
+      };
+
+      await updateTicket(ticket, { 
+        priority: selectedPriorityOverride,
+        aiFeedback
+      });
       setIsOverridingPriority(false);
       if (onUpdateSuccess) onUpdateSuccess();
     } catch (err) {
