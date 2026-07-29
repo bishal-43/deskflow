@@ -108,7 +108,14 @@ export default function FileUpload({
         className="file-upload__input"
       />
 
-      <Button type="button" variant="outline" size="sm" onClick={handlePick} disabled={disabled}>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={handlePick}
+        disabled={disabled}
+        aria-label="Add files"
+      >
         <LuUpload aria-hidden="true" /> Add files
       </Button>
 

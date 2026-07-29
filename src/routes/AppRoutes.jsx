@@ -7,6 +7,8 @@ import PublicLayout from "@/layouts/PublicLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import Login from "@/pages/auth/Login";
 import EmployeeDashboard from "@/pages/employee/Dashboard";
+import AgentDashboard from "@/pages/agent/Dashboard";
+import AgentTeamQueue from "@/pages/agent/TeamQueue";
 import AdminDashboard from "@/pages/admin/Dashboard";
 import Loader from "@/components/ui/Loader";
 
@@ -18,7 +20,6 @@ const SupportOps = lazy(() => import("@/pages/admin/settings/pages/SupportOps"))
 const AgentPerformance = lazy(() => import("@/pages/admin/settings/pages/AgentPerformance"));
 const ExecutiveSummary = lazy(() => import("@/pages/admin/settings/pages/ExecutiveSummary"));
 
-import TicketQueue from "@/pages/tickets/TicketQueue";
 import TicketDetail from "@/pages/tickets/TicketDetail";
 import TicketSubmission from "@/pages/tickets/TicketSubmission";
 import NotFound from "@/pages/common/NotFound";
@@ -44,9 +45,8 @@ function HomeRedirect() {
 /**
  * TicketsRoute
  *
- * Handles tickets path access.
- * Redirects agents and admins to their dashboard (which renders TicketQueue)
- * to keep sidebar link highlighting working cleanly.
+ * For employees: renders the TicketSubmission form.
+ * Redirects agents and admins to their dashboard.
  */
 function TicketsRoute() {
   const { role } = useAuth();
@@ -58,7 +58,7 @@ function TicketsRoute() {
     return <Navigate to={ROUTES.ADMIN_SETTINGS_SLA_ROUTING} replace />;
   }
 
-  return <TicketQueue />;
+  return <TicketSubmission />;
 }
 
 export default function AppRoutes() {
@@ -100,7 +100,16 @@ export default function AppRoutes() {
           path={ROUTES.AGENT_DASHBOARD}
           element={
             <ProtectedRoute allowedRoles={["agent"]}>
-              <TicketQueue />
+              <AgentDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path={ROUTES.AGENT_TEAM_QUEUE}
+          element={
+            <ProtectedRoute allowedRoles={["agent"]}>
+              <AgentTeamQueue />
             </ProtectedRoute>
           }
         />
@@ -159,12 +168,16 @@ export default function AppRoutes() {
 
         <Route
           path={ROUTES.TICKET_NEW}
-          element={<TicketSubmission />}
+          element={<Navigate to={ROUTES.TICKETS} replace />}
         />
 
         <Route
           path={ROUTES.TICKET_DETAIL}
-          element={<TicketDetail />}
+          element={
+            <ProtectedRoute allowedRoles={["employee", "agent"]}>
+              <TicketDetail />
+            </ProtectedRoute>
+          }
         />
       </Route>
 

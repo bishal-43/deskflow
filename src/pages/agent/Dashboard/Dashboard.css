@@ -1,0 +1,34 @@
+.my-tickets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.my-tickets__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.my-tickets__title {
+  font-size: 1.625rem;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  margin: 0 0 0.25rem;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.my-tickets__subtitle {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.my-tickets__surface {
+  background: var(--color-surface);
+  border: 0.0625rem solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}

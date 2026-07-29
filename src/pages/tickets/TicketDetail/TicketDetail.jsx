@@ -34,22 +34,22 @@ function buildTicketFields(ticket, userMap, categoryMap) {
   const resolveCategory = (id) => categoryMap[id] || id || "—";
 
   return [
-    { label: "Ticket #",          value: ticket.ticketNumber },
-    { label: "Title",             value: ticket.title },
-    { label: "Description",       value: ticket.description || "—", fullWidth: true },
-    { label: "Priority",          value: <StatusBadge status={formatEnumLabel(ticket.priority)} /> },
-    { label: "Status",            value: <StatusBadge status={formatEnumLabel(ticket.status)} /> },
-    { label: "Category",          value: resolveCategory(ticket.categoryId) },
-    { label: "Created by",        value: resolveUser(ticket.createdBy) },
-    { label: "Assigned to",       value: ticket.assignedTo ? resolveUser(ticket.assignedTo) : "Unassigned" },
-    { label: "Reopen count",      value: ticket.reopenCount ?? 0 },
-    { label: "Response SLA due",  value: formatDate(ticket.responseSlaDueAt) },
-    { label: "SLA due",           value: formatDate(ticket.slaDueAt) },
-    { label: "First responded at",value: formatDate(ticket.firstRespondedAt) },
-    { label: "Resolved at",       value: formatDate(ticket.resolvedAt) },
-    { label: "Closed at",         value: formatDate(ticket.closedAt) },
-    { label: "Created at",        value: formatDate(ticket.createdAt) },
-    { label: "Updated at",        value: formatDate(ticket.updatedAt) },
+    { label: "Ticket #", value: ticket.ticketNumber },
+    { label: "Title", value: ticket.title },
+    { label: "Description", value: ticket.description || "—", fullWidth: true },
+    { label: "Priority", value: <StatusBadge status={formatEnumLabel(ticket.priority)} /> },
+    { label: "Status", value: <StatusBadge status={formatEnumLabel(ticket.status)} /> },
+    { label: "Category", value: resolveCategory(ticket.categoryId) },
+    { label: "Created by", value: resolveUser(ticket.createdBy) },
+    { label: "Assigned to", value: ticket.assignedTo ? resolveUser(ticket.assignedTo) : "Unassigned" },
+    { label: "Reopen count", value: ticket.reopenCount ?? 0 },
+    { label: "Response SLA due", value: formatDate(ticket.responseSlaDueAt) },
+    { label: "SLA due", value: formatDate(ticket.slaDueAt) },
+    { label: "First responded at", value: formatDate(ticket.firstRespondedAt) },
+    { label: "Resolved at", value: formatDate(ticket.resolvedAt) },
+    { label: "Closed at", value: formatDate(ticket.closedAt) },
+    { label: "Created at", value: formatDate(ticket.createdAt) },
+    { label: "Updated at", value: formatDate(ticket.updatedAt) },
   ];
 }
 
@@ -78,13 +78,13 @@ const getInitials = (name) => {
 const getAvatarColor = (name) => {
   if (!name || name === "Unknown User") return "var(--color-primary)";
   const colors = [
-    "#4f46e5", // Indigo
-    "#0ea5e9", // Sky
-    "#10b981", // Emerald
-    "#f59e0b", // Amber
-    "#ef4444", // Rose
-    "#8b5cf6", // Violet
-    "#ec4899", // Pink
+    "#4f46e5",
+    "#0ea5e9",
+    "#10b981",
+    "#f59e0b",
+    "#ef4444",
+    "#8b5cf6",
+    "#ec4899",
   ];
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
@@ -118,7 +118,12 @@ function AddCommentForm({ onSubmit, isSubmitting }) {
         aria-label="Comment content"
       />
       <div className="comment-form-buttons">
-        <Button type="submit" size="sm" disabled={isSubmitting || !commentText.trim()}>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={isSubmitting || !commentText.trim()}
+          aria-label={isSubmitting ? "Submitting comment" : "Post comment"}
+        >
           {isSubmitting ? "Submitting..." : "Post Comment"}
         </Button>
       </div>
@@ -135,8 +140,6 @@ function CommentNode({ comment, depth, onReplySubmit, renderReplies, userMap }) 
   const [isReplying, setIsReplying] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const canReply = true;
 
   const handleReplySubmit = async (e) => {
     e.preventDefault();
@@ -201,7 +204,12 @@ function CommentNode({ comment, depth, onReplySubmit, renderReplies, userMap }) 
     <div className="comment-node-container" style={{ paddingLeft: depth > 0 ? "var(--space-lg)" : "0" }}>
       <div className="comment-card-wrapper">
         <div className="comment-avatar-container">
-          <div className="comment-avatar" style={{ backgroundColor: getAvatarColor(authorName) }} title={authorName}>
+          <div
+            className="comment-avatar"
+            style={{ backgroundColor: getAvatarColor(authorName) }}
+            title={authorName}
+            aria-hidden="true"
+          >
             {getInitials(authorName)}
           </div>
         </div>
@@ -214,23 +222,27 @@ function CommentNode({ comment, depth, onReplySubmit, renderReplies, userMap }) 
           </div>
           <p className="comment-body">{renderCommentText(commentContent)}</p>
 
-          {canReply && (
-            <div className="comment-actions">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsReplying(!isReplying)}
-                aria-label={isReplying ? "Cancel replying" : `Reply to ${authorName}`}
-              >
-                {isReplying ? "Cancel" : "Reply"}
-              </Button>
-            </div>
-          )}
+          <div className="comment-actions">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsReplying(!isReplying)}
+              aria-label={isReplying ? "Cancel reply" : `Reply to ${authorName}`}
+              aria-expanded={isReplying}
+            >
+              {isReplying ? "Cancel" : "Reply"}
+            </Button>
+          </div>
         </div>
       </div>
 
       {isReplying && (
-        <form onSubmit={handleReplySubmit} className="comment-reply-form" style={{ paddingLeft: "3rem" }}>
+        <form
+          onSubmit={handleReplySubmit}
+          className="comment-reply-form"
+          style={{ paddingLeft: "3rem" }}
+          aria-label={`Reply to ${authorName}`}
+        >
           <p className="comment-form-title">Reply to {authorName}</p>
           <textarea
             className="comment-input-area"
@@ -248,10 +260,16 @@ function CommentNode({ comment, depth, onReplySubmit, renderReplies, userMap }) 
               size="sm"
               onClick={() => setIsReplying(false)}
               disabled={isSubmitting}
+              aria-label="Cancel reply"
             >
               Cancel
             </Button>
-            <Button type="submit" size="sm" disabled={isSubmitting || !replyText.trim()}>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={isSubmitting || !replyText.trim()}
+              aria-label={isSubmitting ? "Submitting reply" : "Submit reply"}
+            >
               {isSubmitting ? "Submitting..." : "Submit Reply"}
             </Button>
           </div>
@@ -365,7 +383,10 @@ function ActivityItem({ activity, userMap, categoryMap }) {
     return formatEnumLabel(val);
   };
 
-  const showValues = type !== "COMMENT_ADDED" && type !== "TICKET_CREATED" && (activity.oldValue || activity.newValue);
+  const showValues =
+    type !== "COMMENT_ADDED" &&
+    type !== "TICKET_CREATED" &&
+    (activity.oldValue || activity.newValue);
   const oldValue = resolveValue(activity.oldValue);
   const newValue = resolveValue(activity.newValue);
   const timestamp = activity.timestamp || activity.createdAt;
@@ -381,11 +402,11 @@ function ActivityItem({ activity, userMap, categoryMap }) {
           <span className="activity-item-action">{actionLabel}</span>
         </div>
         {showValues && (
-          <div className="activity-item-changes">
+          <div className="activity-item-changes" aria-label={`Changed from ${oldValue} to ${newValue}`}>
             {oldValue && (
               <>
                 <span className="activity-item-val-old">{oldValue}</span>
-                <span className="activity-item-arrow">&rarr;</span>
+                <span className="activity-item-arrow" aria-hidden="true">&rarr;</span>
               </>
             )}
             <span className="activity-item-val-new">{newValue}</span>
@@ -407,7 +428,7 @@ export default function TicketDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { ticket, isLoading, error, isNotFound, retry } = useTicketDetail(id);
-  const { role, user } = useAuth();
+  const { user } = useAuth();
 
   const [comments, setComments] = useState([]);
   const [commentsLoading, setCommentsLoading] = useState(true);
@@ -419,15 +440,7 @@ export default function TicketDetail() {
   const [activitiesError, setActivitiesError] = useState(null);
 
   const [categoryMap, setCategoryMap] = useState({});
-  const [userMap, setUserMap] = useState({
-    "35eb677c-560c-4288-8ef1-356b82182415": "suresh kumar",
-    "3c5137c3-7ac3-4ef7-9153-d9d96a296467": "ramesh kumar",
-    "6900fd5d-4641-412a-9ab7-234aff17955a": "System admin",
-    "43ad9357-d804-411b-a932-0d8058bf487f": "Sakshi Singh",
-    "1452421c-45b6-4dd8-8cca-779ba4380d19": "Vignesh kumar",
-    "fe44beee-63f5-47fa-9159-55157a1d37cf": "Jane Smith",
-    "780b57f5-7d63-4a8c-b03d-05e237c04450": "Anandi Kumari",
-  });
+  const [userMap, setUserMap] = useState({});
 
   const harvestUsers = useCallback((newActivities, newComments) => {
     setUserMap((prev) => {
@@ -551,7 +564,12 @@ export default function TicketDetail() {
         subtitle="Full ticket record, including attachments and history."
       />
       <div className="ticket-detail-back">
-        <Button variant="outline" size="sm" onClick={() => navigate(ROUTES.TICKETS)} aria-label="Back to ticket queue">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => navigate(ROUTES.TICKETS)}
+          aria-label="Back to ticket queue"
+        >
           Back to queue
         </Button>
       </div>
@@ -565,7 +583,7 @@ export default function TicketDetail() {
         <Card>
           <div className="ticket-detail-error">
             <p>{error}</p>
-            <Button variant="outline" size="sm" onClick={handlePageRetry}>
+            <Button variant="outline" size="sm" onClick={handlePageRetry} aria-label="Retry loading ticket">
               Retry
             </Button>
           </div>
@@ -618,7 +636,7 @@ export default function TicketDetail() {
               ) : commentsError ? (
                 <div className="ticket-detail-error">
                   <p>{commentsError}</p>
-                  <Button variant="outline" size="sm" onClick={loadComments}>
+                  <Button variant="outline" size="sm" onClick={loadComments} aria-label="Retry loading comments">
                     Retry
                   </Button>
                 </div>
@@ -626,7 +644,6 @@ export default function TicketDetail() {
                 <CommentList
                   comments={comments}
                   onReplySubmit={handleReplySubmit}
-                  userRole={role}
                   userMap={userMap}
                 />
               ) : (
@@ -642,12 +659,12 @@ export default function TicketDetail() {
               ) : activitiesError ? (
                 <div className="ticket-detail-error">
                   <p>{activitiesError}</p>
-                  <Button variant="outline" size="sm" onClick={loadActivities}>
+                  <Button variant="outline" size="sm" onClick={loadActivities} aria-label="Retry loading activity timeline">
                     Retry
                   </Button>
                 </div>
               ) : activities.length > 0 ? (
-                <ul className="activity-list">
+                <ul className="activity-list" aria-label="Activity timeline">
                   {activities.map((activity) => (
                     <ActivityItem
                       key={activity.id || activity.timestamp}
@@ -667,4 +684,3 @@ export default function TicketDetail() {
     </>
   );
 }
-

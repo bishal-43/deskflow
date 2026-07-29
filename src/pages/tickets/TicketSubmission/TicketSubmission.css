@@ -110,7 +110,7 @@
  */
 
 .ticket-submission-form__upload-zone {
-  border: 2px dashed var(--color-border);
+  border: 0.125rem dashed var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-xl) var(--space-lg);
   background: var(--color-background);
