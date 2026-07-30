@@ -252,3 +252,14 @@
   margin-top: var(--space-2xs);
 }
 
+
+.ai-assist-panel__applied-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-success, #10b981);
+  background-color: color-mix(in srgb, var(--color-success, #10b981) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-success, #10b981) 30%, transparent);
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
