@@ -74,9 +74,19 @@ jobs:
         with:
           images: ${{ env.IMAGE_NAME }}
           tags: |
-            type=raw,value=staging
+            # ── Staging branch → :staging ──────────────────────────────────
+            type=raw,value=staging,enable=${{ github.ref == 'refs/heads/staging' }}
+
+            # ── Git tag v1.2.3 → :1.2.3  :1.2  :1 ────────────────────────
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+
+            # ── :latest  only on stable git tags ──────────────────────────
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+
+            # ── Immutable commit reference → :sha-abc1234 ─────────────────
             type=sha,prefix=sha-,format=short
-            type=ref,event=tag
 
       - name: Build & push
         uses: docker/build-push-action@v6
