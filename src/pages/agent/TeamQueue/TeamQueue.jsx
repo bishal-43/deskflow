@@ -8,6 +8,7 @@ import { fetchCategories } from "@/services/categoryService";
 import { showToast } from "@/components/ui/Toast";
 import { formatEnumLabel } from "@/utils/formatters";
 import { SORT_BY_OPTIONS, SORT_DIR_OPTIONS } from "@/constants/ticketOptions";
+import { useAuth } from "@/hooks/useAuth";
 import "./TeamQueue.css";
 
 /**
@@ -21,6 +22,8 @@ import "./TeamQueue.css";
  *   - Live SLA countdown
  */
 export default function TeamQueue() {
+  const { user } = useAuth();
+
   const {
     tickets,
     page,
@@ -325,6 +328,7 @@ export default function TeamQueue() {
           onStatusChange={changeStatus}
           onPageChange={setPage}
           onRetry={retry}
+          currentUserId={user?.id}
         />
       </div>
 
