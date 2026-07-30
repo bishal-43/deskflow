@@ -21,7 +21,7 @@ import {
   assignTicketToAgent,
 } from "@/services/ticketService";
 import { fetchCategories } from "@/services/categoryService";
-import { getAgents } from "@/services/userService";
+import { getAgents, fetchMyTeamMembers } from "@/services/userService";
 import {
   LuRefreshCw,
   LuMessageSquare,
@@ -440,12 +440,21 @@ export default function TicketDetail() {
   }, [ticket]);
 
   useEffect(() => {
-    if (role === "agent" || role === "admin") {
+    if (role === "agent") {
+      fetchMyTeamMembers()
+        .then((data) => {
+          setAgents(data || []);
+        })
+        .catch((err) => {
+          console.warn("Failed to load team members:", err.message);
+          setAgents([]);
+        });
+    } else if (role === "admin") {
       getAgents()
         .then((data) => {
           setAgents(data || []);
         })
-        .catch((err) => console.error("Failed to load agents", err));
+        .catch((err) => console.error("Failed to load agents:", err));
     }
   }, [role]);
 

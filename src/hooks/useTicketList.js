@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { updateTicketStatus } from "@/services/ticketService";
 import { showToast } from "@/components/ui/Toast";
+import notificationEvents from "@/services/notificationEvents";
 
 const PAGE_SIZE = 10;
 const DEFAULT_SORT_BY = "createdAt";
@@ -119,6 +120,9 @@ export function useTicketList(fetcher) {
         prev.map((t) => (t.id === updated.id ? { ...t, ...updated } : t))
       );
       showToast.success("Status updated.");
+      // Signal notification system — a status change may have created a
+      // STATUS_CHANGE notification for the ticket creator.
+      notificationEvents.emit("ticketMutated");
     } catch (err) {
       setTickets((prev) =>
         prev.map((t) =>

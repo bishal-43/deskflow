@@ -15,6 +15,10 @@ import { ROUTES } from "@/constants/routes";
 import { STATUS_OPTIONS, PRIORITY_OPTIONS, SORT_BY_OPTIONS, SORT_DIR_OPTIONS } from "@/constants/ticketOptions";
 import "./Dashboard.css";
 
+// Category filter options are loaded separately for the filter popover.
+// The table itself uses `categoryName` from each TicketResponse directly,
+// so there is no dependency between the filter list and the table display.
+
 const DEFAULT_SORT_BY = "createdAt";
 const DEFAULT_SORT_DIR = "desc";
 
@@ -123,15 +127,9 @@ export default function EmployeeDashboard() {
   }
 
   const categoryOptions = useMemo(
-    () => categories.map((cat) => ({ value: cat.id, label: cat.name })),
+    () => categories.map((cat) => ({ value: cat.id, label: formatEnumLabel(cat.name) })),
     [categories]
   );
-
-  const categoryNameById = useMemo(() => {
-    const map = new Map();
-    categories.forEach((cat) => map.set(String(cat.id), formatEnumLabel(cat.name)));
-    return map;
-  }, [categories]);
 
   const activeFilterCount = [status, priority, category, assigneeInput].filter(Boolean).length;
   const hasActiveFilters = activeFilterCount > 0;
@@ -141,9 +139,11 @@ export default function EmployeeDashboard() {
       { key: "ticketNumber", header: "Ticket #" },
       { key: "title", header: "Title" },
       {
-        key: "categoryId",
+        // Use categoryName returned directly by the backend instead of
+        // doing a client-side lookup against a separately-fetched category list.
+        key: "categoryName",
         header: "Category",
-        render: (value) => categoryNameById.get(String(value)) || "—",
+        render: (value) => value ? formatEnumLabel(value) : "—",
       },
       {
         key: "priority",
@@ -156,9 +156,11 @@ export default function EmployeeDashboard() {
         render: (value) => value && <StatusBadge status={formatEnumLabel(value)} />,
       },
       {
-        key: "assignedTo",
+        // Use assignedToName returned directly by the backend instead of
+        // showing a generic "Assigned"/"Unassigned" label.
+        key: "assignedToName",
         header: "Assigned",
-        render: (value) => (value ? "Assigned" : "Unassigned"),
+        render: (value) => value || "Unassigned",
       },
       {
         key: "createdAt",
@@ -180,7 +182,7 @@ export default function EmployeeDashboard() {
         ),
       },
     ],
-    [categoryNameById, navigate]
+    [navigate]
   );
 
   return (

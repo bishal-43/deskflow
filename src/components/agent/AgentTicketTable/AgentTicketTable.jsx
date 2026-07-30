@@ -49,6 +49,8 @@ function splitTicketNumber(value) {
  *
  * - Status cell shows an inline <select> for one-click status change
  *   when `onStatusChange` is provided; falls back to a read-only badge.
+ * - When `currentUserId` is provided, the status dropdown is only shown
+ *   for tickets assigned to that user (used in Team Queue).
  * - Clicking a row navigates to ticket detail.
  * - Optional checkbox column for bulk selection (My Tickets).
  * - Assignee column shown only when `showAssignee` is true (Team Queue).
@@ -71,6 +73,7 @@ export default function AgentTicketTable({
   onStatusChange,
   onPageChange,
   onRetry,
+  currentUserId,
 }) {
   const navigate = useNavigate();
   useLiveSla();
@@ -150,6 +153,11 @@ export default function AgentTicketTable({
                 const initials = getInitials(assigneeName);
                 const isUpdating = updatingIds.has(ticket.id);
                 const isSelected = selectedIds?.has(ticket.id) ?? false;
+                // When currentUserId is set (Team Queue), only allow status
+                // change for tickets assigned to the current agent.
+                const canChangeStatus =
+                  onStatusChange &&
+                  (!currentUserId || String(ticket.assignedTo) === String(currentUserId));
 
                 return (
                   <tr
@@ -218,7 +226,7 @@ export default function AgentTicketTable({
                       className="att__td att__td--status"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {onStatusChange ? (
+                      {canChangeStatus ? (
                         <div className={`att__status-wrap${isUpdating ? " att__status-wrap--updating" : ""}`}>
                           <select
                             className={`att__status-select att__status-select--${(ticket.status ?? "OPEN").toLowerCase()}`}
@@ -298,4 +306,5 @@ AgentTicketTable.propTypes = {
   onStatusChange: PropTypes.func,
   onPageChange: PropTypes.func.isRequired,
   onRetry: PropTypes.func.isRequired,
+  currentUserId: PropTypes.string,
 };

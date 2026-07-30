@@ -1,49 +1,43 @@
-import { LuSettings } from "react-icons/lu";
-import Card from "@/components/ui/Card";
+import { useMetabaseDashboard } from "@/hooks/useMetabaseDashboard";
+import MetabaseDashboard from "@/components/common/MetabaseDashboard";
+import "./SupportOps.css";
 
+/**
+ * SupportOps
+ *
+ * Displays the Support Operations Metabase dashboard embedded via a
+ * signed JWT URL fetched from the backend.
+ *
+ * The backend endpoint (GET /api/v1/dashboard/support-operations/embed)
+ * generates a short-lived signed JWT so the public Metabase URL is never
+ * exposed to the client.
+ *
+ * Data flow:
+ *   1. On mount, `useMetabaseDashboard` calls the backend to get a signed URL.
+ *   2. The signed URL is passed to `MetabaseDashboard` which renders the iframe.
+ *   3. If the token expires, the user can click "Retry" to fetch a new URL.
+ */
 export default function SupportOps() {
+  const { embedUrl, isLoading, error, refresh } = useMetabaseDashboard();
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-xl)" }}>
-      <div>
-        <h1 style={{ fontSize: "var(--font-size-2xl)", fontWeight: "var(--font-weight-bold)", margin: 0 }}>Support Ops</h1>
-        <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--font-size-md)", margin: "var(--space-xs) 0 0 0" }}>
-          Configure operational helpdesk rules, schedules, and workflows.
+    <div className="support-ops">
+      {/* Page header */}
+      <div className="support-ops__header">
+        <h1 className="support-ops__title">Support Operations</h1>
+        <p className="support-ops__subtitle">
+          Monitor helpdesk activity, ticket trends, and team workload in real time.
         </p>
       </div>
 
-      <Card title="Operational Settings">
-        <div style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "var(--space-xxl) var(--space-lg)",
-          textAlign: "center",
-          border: "1px dashed var(--color-border)",
-          borderRadius: "var(--radius-lg)",
-          backgroundColor: "var(--color-background)"
-        }}>
-          <div style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: "64px",
-            height: "64px",
-            borderRadius: "50%",
-            backgroundColor: "rgba(59, 130, 246, 0.08)",
-            color: "var(--color-primary)",
-            marginBottom: "var(--space-md)"
-          }}>
-            <LuSettings size={32} />
-          </div>
-          <h3 style={{ fontSize: "var(--font-size-lg)", fontWeight: "var(--font-weight-semibold)", margin: "0 0 var(--space-xs) 0" }}>
-            Feature Coming Soon
-          </h3>
-          <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--font-size-sm)", maxWidth: "360px", margin: 0, lineHeight: 1.5 }}>
-            Support operations settings, including business hours, holiday calendars, and routing schedules are currently under development.
-          </p>
-        </div>
-      </Card>
+      {/* Embedded Metabase dashboard */}
+      <MetabaseDashboard
+        embedUrl={embedUrl}
+        isLoading={isLoading}
+        error={error}
+        onRetry={refresh}
+        title="Support Operations Dashboard"
+      />
     </div>
   );
 }

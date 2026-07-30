@@ -1,17 +1,24 @@
 /* =========================================================
    Ticket Submission Form
-   – Uses the full available card width up to a comfortable
-     reading/input max of 900 px (two-column layout within).
+   – Fills the full available content area beside the sidebar
+     up to a comfortable max of 75 rem (1200 px).
    – Below 640 px the two-column row collapses to a single
      column and actions stack vertically.
    ========================================================= */
 
 /* ── Outer wrapper ─────────────────────────────────────── */
 
+/*
+ * Fill the full available content area beside the sidebar.
+ * A generous upper cap (75 rem / 1200 px) prevents lines from
+ * becoming unreadably wide on ultra-wide displays while still
+ * using all of the space on typical desktop/laptop screens.
+ * No horizontal auto-margins — the Container's own padding
+ * (--space-xl on all sides) provides the breathing room.
+ */
 .ticket-submission {
-  max-width: 56.25rem;
   width: 100%;
-  margin: 0 auto;
+  max-width: 75rem;
 }
 
 /* ── Form shell ────────────────────────────────────────── */

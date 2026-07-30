@@ -1,0 +1,28 @@
+/* ============================================================
+   SupportOps page
+   ============================================================ */
+
+.support-ops {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+  /* Let the page grow so the iframe has room to breathe */
+  min-height: 0;
+  height: 100%;
+}
+
+.support-ops__header {
+  flex-shrink: 0;
+}
+
+.support-ops__title {
+  font-size: var(--font-size-xxl);
+  font-weight: var(--font-weight-bold);
+  margin: 0;
+}
+
+.support-ops__subtitle {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+  margin: var(--space-xs) 0 0 0;
+}

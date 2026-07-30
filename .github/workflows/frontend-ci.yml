@@ -21,6 +21,7 @@
 #   DOCKERHUB_USERNAME  – Docker Hub username
 #   DOCKERHUB_TOKEN     – Docker Hub access token  (Read & Write)
 #   VITE_API_URL        – Backend API base URL baked into the React bundle
+#   VITE_ML_API_BASE_URL – ML service base URL for nginx proxy (e.g. http://<EC2-IP>:8001)
 #   EC2_HOST            – EC2 public IP  e.g. 15.206.84.197
 #   EC2_USERNAME        – ubuntu
 #   EC2_SSH_KEY         – Full contents of your .pem private key
@@ -51,6 +52,8 @@ jobs:
   build-and-push:
     name: Build & Push Image
     runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.resolve_tag.outputs.tag }}
 
     steps:
       - name: Checkout repository
@@ -68,15 +71,37 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - name: Resolve deployment tag
+        id: resolve_tag
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME#v}"
+          else
+            TAG="staging"
+          fi
+          echo "Resolved image tag: $TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - name: Extract metadata (tags & labels)
         id: meta
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.IMAGE_NAME }}
           tags: |
-            type=raw,value=staging
+            # ── Staging branch → :staging ──────────────────────────────────
+            type=raw,value=staging,enable=${{ github.ref == 'refs/heads/staging' }}
+
+            # ── Git tag v1.2.3 → :1.2.3  :1.2  :1 ────────────────────────
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+
+            # ── :latest  only on stable git tags ──────────────────────────
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+
+            # ── Immutable commit reference → :sha-abc1234 ─────────────────
             type=sha,prefix=sha-,format=short
-            type=ref,event=tag
 
       - name: Build & push
         uses: docker/build-push-action@v6
@@ -90,6 +115,7 @@ jobs:
             VITE_APP_ENV=${{ github.ref_name == 'main' && 'production' || 'staging' }}
             VITE_API_BASE_URL=${{ secrets.VITE_API_URL }}
             VITE_API_URL=${{ secrets.VITE_API_URL }}
+            VITE_ML_API_BASE_URL=${{ secrets.VITE_ML_API_BASE_URL }}
           cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache
           cache-to: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache,mode=max
 
@@ -108,82 +134,265 @@ jobs:
   # ===========================================================================
   # Job 2 – Deploy to EC2
   # Runs only after Job 1 succeeds.
-  # Stops the old container, removes the old image, pulls the new one, runs it.
+  # Production-grade deploy script with:
+  #   - Timestamped structured logging (INFO / SUCCESS / ERROR)
+  #   - Per-step exit code validation
+  #   - Health check loop after container start
+  #   - Automatic rollback if new container fails to become healthy
+  #   - Deployment duration timer
+  #   - Full audit trail (branch, commit, image, deployer)
   # ===========================================================================
   deploy:
     name: Deploy to EC2
     runs-on: ubuntu-latest
     needs: build-and-push
+    env:
+      IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
 
     steps:
-      - name: Check Secrets
-        run: |
-          echo "Host: '${{ secrets.EC2_HOST }}'"
-          echo "User: '${{ secrets.EC2_USERNAME }}'"
-          echo "Port: '${{ secrets.EC2_PORT }}'"
-          echo "Key Length: $(echo '${{ secrets.EC2_SSH_KEY }}' | wc -c)"
-
-      - name: Test SSH Connection
-        uses: appleboy/ssh-action@v1.2.2
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USERNAME }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          port: ${{ secrets.EC2_PORT }}
-          timeout: 60s
-          command_timeout: 2m
-          debug: true
-          script_stop: true
-          script: |
-            echo "SSH Connected Successfully"
-            whoami
-            hostname
-
       - name: Deploy to EC2
         uses: appleboy/ssh-action@v1.2.2
         with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USERNAME }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          port: ${{ secrets.EC2_PORT }}
-          timeout: 60s
+          host:            ${{ secrets.EC2_HOST }}
+          username:        ${{ secrets.EC2_USERNAME }}
+          key:             ${{ secrets.EC2_SSH_KEY }}
+          port:            ${{ secrets.EC2_PORT }}
+          timeout:         60s
           command_timeout: 10m
-          debug: true
-          script_stop: true
+          debug:           false
           script: |
-            set -e
 
-            echo "=========================================="
-            echo " DeskFlow Frontend – Deployment started"
-            echo "=========================================="
+            # ─────────────────────────────────────────────────────────────────
+            # Logging helpers
+            # ─────────────────────────────────────────────────────────────────
+            log()     { echo "[$(date '+%Y-%m-%d %H:%M:%S')] [INFO]    $*"; }
+            success() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] [SUCCESS] $*"; }
+            error()   { echo "[$(date '+%Y-%m-%d %H:%M:%S')] [ERROR]   $*" >&2; }
 
-            IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/deskflow-frontend:${{ github.ref_type == 'tag' && github.ref_name || 'staging' }}"
+            # ─────────────────────────────────────────────────────────────────
+            # Deployment variables
+            # ─────────────────────────────────────────────────────────────────
+            CONTAINER="deskflow-frontend"
+            BRANCH="${{ github.ref_name }}"
+            COMMIT="${{ github.sha }}"
+            DEPLOYER="${{ github.actor }}"
+            DEPLOY_START=$(date +%s)
+            HEALTH_RETRIES=10
+            HEALTH_INTERVAL=5
 
+            # Resolve the Docker image tag for deployment.
+            # IMAGE_TAG is set as a job-level env var from build-and-push output.
+            # Strip any accidental leading 'v' (e.g. v1.0.0 → 1.0.0).
+            RAW_TAG="${{ needs.build-and-push.outputs.image_tag }}"
+            IMAGE_TAG="${RAW_TAG#v}"
+            if [ -z "$IMAGE_TAG" ]; then
+              IMAGE_TAG="staging"
+            fi
+            IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/deskflow-frontend:$IMAGE_TAG"
 
+            # ─────────────────────────────────────────────────────────────────
+            # Header
+            # ─────────────────────────────────────────────────────────────────
+            echo "============================================================"
+            echo "  DeskFlow Frontend – Deployment"
+            echo "============================================================"
+            log "Branch   : $BRANCH"
+            log "Commit   : $COMMIT"
+            log "Image    : $IMAGE"
+            log "Deployer : $DEPLOYER"
+            log "Host     : $(hostname)"
+            echo "------------------------------------------------------------"
 
-            echo "Deploying $IMAGE"
+            # ─────────────────────────────────────────────────────────────────
+            # Step 1 – Docker Hub login
+            # ─────────────────────────────────────────────────────────────────
+            log "Step 1/6 – Logging in to Docker Hub..."
+            if echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login \
+                --username "${{ secrets.DOCKERHUB_USERNAME }}" \
+                --password-stdin > /dev/null 2>&1; then
+              success "Docker Hub login successful."
+            else
+              error "Docker Hub login failed. Aborting deployment."
+              exit 1
+            fi
 
-            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login \
-              --username "${{ secrets.DOCKERHUB_USERNAME }}" \
-              --password-stdin
+            # ─────────────────────────────────────────────────────────────────
+            # Step 2 – Save old container ID for rollback
+            # ─────────────────────────────────────────────────────────────────
+            log "Step 2/6 – Checking for existing container..."
+            OLD_IMAGE=$(docker inspect --format='{{.Config.Image}}' "$CONTAINER" 2>/dev/null || echo "")
+            if [ -n "$OLD_IMAGE" ]; then
+              log "Existing container found running image: $OLD_IMAGE"
+            else
+              log "No existing container found. Fresh deployment."
+            fi
 
-            docker stop deskflow-frontend || true
-            docker rm deskflow-frontend || true
-            docker image rm -f "$IMAGE" || true
+            # ─────────────────────────────────────────────────────────────────
+            # Step 3 – Pull new image
+            # ─────────────────────────────────────────────────────────────────
+            log "Step 3/6 – Pulling image: $IMAGE"
+            if docker pull "$IMAGE"; then
+              success "Image pulled successfully."
+            else
+              error "Failed to pull image: $IMAGE. Aborting deployment."
+              exit 2
+            fi
 
-            docker pull "$IMAGE"
+            # ─────────────────────────────────────────────────────────────────
+            # Step 4 – Stop and remove old container
+            # ─────────────────────────────────────────────────────────────────
+            log "Step 4/6 – Removing old container (if exists)..."
+            if docker rm -f "$CONTAINER" > /dev/null 2>&1; then
+              log "Old container removed."
+            else
+              log "No old container to remove."
+            fi
 
-            docker run -d \
-              --name deskflow-frontend \
-              --restart unless-stopped \
-              -p 127.0.0.1:3000:80 \
-              "$IMAGE"
+            # ─────────────────────────────────────────────────────────────────
+            # Step 5 – Start new container
+            # ─────────────────────────────────────────────────────────────────
+            log "Step 5/6 – Starting new container..."
 
-            docker image prune -f
+            # Check if port 80 is already bound by another process and log it
+            PORT_HOLDER=$(sudo lsof -i :80 -t 2>/dev/null || true)
+            if [ -n "$PORT_HOLDER" ]; then
+              log "Port 80 is held by PID(s): $PORT_HOLDER — identifying..."
 
-            docker ps
+              # Stop any Docker container holding port 80
+              BLOCKING_CONTAINER=$(docker ps --filter "publish=80" --format "{{.Names}}" | grep -v "^$CONTAINER$" || true)
+              if [ -n "$BLOCKING_CONTAINER" ]; then
+                log "Stopping blocking Docker container: $BLOCKING_CONTAINER"
+                docker stop "$BLOCKING_CONTAINER" > /dev/null 2>&1 || true
+                sleep 1
+              fi
 
-            echo "=========================================="
-            echo "Deployment completed successfully."
-            echo "Image: $IMAGE"
-            echo "=========================================="
+              # Stop native services that commonly bind port 80
+              for SVC in nginx apache2 httpd; do
+                if sudo systemctl is-active --quiet "$SVC" 2>/dev/null; then
+                  log "Stopping system service: $SVC"
+                  sudo systemctl stop "$SVC" > /dev/null 2>&1 || true
+                fi
+              done
+              sleep 1
+
+              # Final check
+              REMAINING=$(sudo lsof -i :80 -t 2>/dev/null || true)
+              if [ -n "$REMAINING" ]; then
+                error "Port 80 still in use by PID(s): $REMAINING after cleanup. Cannot proceed."
+                exit 5
+              fi
+              log "Port 80 is now free."
+            fi
+
+            if docker run -d \
+                --name "$CONTAINER" \
+                --restart unless-stopped \
+                -p 80:80 \
+                "$IMAGE"; then
+              success "Container started."
+            else
+              error "Failed to start container. Exit code: $?"
+
+              # ── Rollback ──────────────────────────────────────────────────
+              if [ -n "$OLD_IMAGE" ]; then
+                error "Attempting rollback to: $OLD_IMAGE"
+                # Remove the failed container before rollback attempt
+                docker rm -f "$CONTAINER" > /dev/null 2>&1 || true
+                sleep 1
+                docker run -d \
+                  --name "$CONTAINER" \
+                  --restart unless-stopped \
+                  -p 80:80 \
+                  "$OLD_IMAGE" && log "Rollback successful." || error "Rollback also failed. Manual intervention required."
+              fi
+              exit 3
+            fi
+
+            # ─────────────────────────────────────────────────────────────────
+            # Step 6 – Health check loop
+            # ─────────────────────────────────────────────────────────────────
+            log "Step 6/6 – Waiting for container to become healthy..."
+            HEALTHY=false
+            for i in $(seq 1 $HEALTH_RETRIES); do
+              STATUS=$(docker inspect --format='{{.State.Status}}' "$CONTAINER" 2>/dev/null || echo "not_found")
+              RUNNING=$(docker inspect --format='{{.State.Running}}' "$CONTAINER" 2>/dev/null || echo "false")
+
+              log "Health check $i/$HEALTH_RETRIES – Status: $STATUS | Running: $RUNNING"
+
+              if [ "$RUNNING" = "true" ] && [ "$STATUS" = "running" ]; then
+                HEALTHY=true
+                break
+              fi
+
+              if [ "$STATUS" = "exited" ] || [ "$STATUS" = "dead" ]; then
+                error "Container exited unexpectedly."
+                log "Container logs:"
+                docker logs --tail=50 "$CONTAINER" 2>&1 || true
+                break
+              fi
+
+              sleep $HEALTH_INTERVAL
+            done
+
+            if [ "$HEALTHY" = "false" ]; then
+              error "Container failed health check after $((HEALTH_RETRIES * HEALTH_INTERVAL))s."
+              log "Container logs:"
+              docker logs --tail=50 "$CONTAINER" 2>&1 || true
+
+              # ── Rollback ──────────────────────────────────────────────────
+              if [ -n "$OLD_IMAGE" ]; then
+                error "Attempting rollback to: $OLD_IMAGE"
+                docker rm -f "$CONTAINER" > /dev/null 2>&1 || true
+                docker run -d \
+                  --name "$CONTAINER" \
+                  --restart unless-stopped \
+                  -p 80:80 \
+                  "$OLD_IMAGE" && log "Rollback successful." || error "Rollback also failed. Manual intervention required."
+              fi
+              exit 4
+            fi
+
+            success "Container is healthy and running."
+
+            # ─────────────────────────────────────────────────────────────────
+            # Cleanup – remove dangling images
+            # ─────────────────────────────────────────────────────────────────
+            log "Pruning dangling images..."
+            docker image prune -f > /dev/null 2>&1 || true
+
+            # ─────────────────────────────────────────────────────────────────
+            # Final status
+            # ─────────────────────────────────────────────────────────────────
+            DEPLOY_END=$(date +%s)
+            DURATION=$((DEPLOY_END - DEPLOY_START))
+            echo "------------------------------------------------------------"
+            log "Running containers:"
+            docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}" --filter "name=$CONTAINER"
+            echo "============================================================"
+            success "Deployment completed in ${DURATION}s"
+            log "Image    : $IMAGE"
+            log "Commit   : $COMMIT"
+            log "Branch   : $BRANCH"
+            echo "============================================================"
+
+      # -----------------------------------------------------------------------
+      # Deploy summary written to the GitHub Actions run page
+      # -----------------------------------------------------------------------
+      - name: Deploy summary
+        if: always()
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            echo "### 🚀 Deployment Succeeded" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "### ❌ Deployment Failed" >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Field   | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|---------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Status  | ${{ job.status }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Host    | \`${{ secrets.EC2_HOST }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Image   | \`${{ secrets.DOCKERHUB_USERNAME }}/deskflow-frontend:${{ env.IMAGE_TAG }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Commit  | \`${{ github.sha }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Branch  | \`${{ github.ref_name }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Trigger | ${{ github.actor }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| URL     | http://${{ secrets.EC2_HOST }} |" >> $GITHUB_STEP_SUMMARY

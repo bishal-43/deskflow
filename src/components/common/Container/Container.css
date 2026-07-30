@@ -1,12 +1,24 @@
 .container {
   flex: 1;
+  /* min-height:0 is required on flex children to allow the container
+     to shrink below its content size — without this the content can
+     push .layout__main taller than 100vh and cause the header to scroll. */
+  min-height: 0;
   width: 100%;
   overflow-y: auto;
   overflow-x: hidden;
   padding: var(--space-xl);
 }
 
-@media (max-width: 640px) {
+/* Tablet: tighter side padding so content isn't cramped */
+@media (max-width: 48rem) {
+  .container {
+    padding: var(--space-lg);
+  }
+}
+
+/* Mobile: compact padding on all sides */
+@media (max-width: 40rem) {
   .container {
     padding: var(--space-md);
   }

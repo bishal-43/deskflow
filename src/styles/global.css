@@ -21,7 +21,11 @@ html,
 body,
 #root {
   width: 100%;
-  min-height: 100%;
+  height: 100%;
+  /* height (not min-height) bounds these elements to the viewport so the
+     browser never scrolls the page body. All scrolling happens inside
+     the .container flex child of MainLayout. */
+  overflow: hidden;
 }
 
 /* =========================================================

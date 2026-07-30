@@ -15,7 +15,7 @@ import "./AIAssistPanel.css";
 export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) {
   const navigate = useNavigate();
   const { role } = useAuth();
-  const canUpdate = role === "AGENT" || role === "ADMIN";
+  const canUpdate = role?.toUpperCase() === "AGENT" || role?.toUpperCase() === "ADMIN";
 
   // Category State
   const [categoryLoading, setCategoryLoading] = useState(false);
@@ -37,11 +37,13 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
   const [selectedCategoryOverride, setSelectedCategoryOverride] = useState("");
   const [isCategoryUpdating, setIsCategoryUpdating] = useState(false);
   const [categoryUpdateError, setCategoryUpdateError] = useState("");
+  const [appliedCategoryId, setAppliedCategoryId] = useState(null);
 
   const [isOverridingPriority, setIsOverridingPriority] = useState(false);
   const [selectedPriorityOverride, setSelectedPriorityOverride] = useState("");
   const [isPriorityUpdating, setIsPriorityUpdating] = useState(false);
   const [priorityUpdateError, setPriorityUpdateError] = useState("");
+  const [appliedPriority, setAppliedPriority] = useState(null);
 
   // Category mapping helper
   const findCategoryUuid = (suggestedName) => {
@@ -56,6 +58,24 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
   const suggestedCategoryUuid = categoryPrediction ? findCategoryUuid(categoryPrediction.category) : null;
   const isCategoryMappable = categoryPrediction ? suggestedCategoryUuid !== null : false;
 
+  // If the ticket's current category already matches the AI suggestion, treat it as accepted.
+  // This handles the case where the ticket was already categorized before the panel loaded.
+  const isSuggestionAlreadyApplied =
+    suggestedCategoryUuid && ticket?.categoryId && suggestedCategoryUuid === ticket.categoryId;
+
+  // Effective applied category: either manually applied this session, or suggestion already matches ticket
+  const effectiveAppliedCategoryId = appliedCategoryId || (isSuggestionAlreadyApplied ? suggestedCategoryUuid : null);
+
+  // Effective applied priority: either manually applied this session
+  const effectiveAppliedPriority = appliedPriority ||
+    (priorityPrediction &&
+     priorityPrediction.priority &&
+     (priorityPrediction.priority || "").toLowerCase() !== "needs manual triage" &&
+     ticket?.priority &&
+     priorityPrediction.priority.toUpperCase() === ticket.priority.toUpperCase()
+       ? ticket.priority
+       : null);
+
   // 1. Fetch Category Suggestion
   useEffect(() => {
     if (!ticket) return undefined;
@@ -66,6 +86,7 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
     setCategoryPrediction(null);
     setIsOverridingCategory(false);
     setCategoryUpdateError("");
+    setAppliedCategoryId(null);
 
     classifyCategory({ title: ticket.title, body: ticket.description || "" })
       .then((res) => {
@@ -96,6 +117,7 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
     setPriorityPrediction(null);
     setIsOverridingPriority(false);
     setPriorityUpdateError("");
+    setAppliedPriority(null);
 
     // Resolve Category string
     let resolvedCategory = null;
@@ -186,6 +208,7 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
         categoryId: suggestedCategoryUuid,
         aiFeedback
       });
+      setAppliedCategoryId(suggestedCategoryUuid);
       if (onUpdateSuccess) onUpdateSuccess();
     } catch (err) {
       setCategoryUpdateError(err.message || "Failed to update category.");
@@ -218,6 +241,7 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
         categoryId: selectedCategoryOverride,
         aiFeedback
       });
+      setAppliedCategoryId(selectedCategoryOverride);
       setIsOverridingCategory(false);
       if (onUpdateSuccess) onUpdateSuccess();
     } catch (err) {
@@ -252,6 +276,7 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
         priority: priorityVal,
         aiFeedback
       });
+      setAppliedPriority(priorityVal);
       if (onUpdateSuccess) onUpdateSuccess();
     } catch (err) {
       setPriorityUpdateError(err.message || "Failed to update priority.");
@@ -284,6 +309,7 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
         priority: selectedPriorityOverride,
         aiFeedback
       });
+      setAppliedPriority(selectedPriorityOverride);
       setIsOverridingPriority(false);
       if (onUpdateSuccess) onUpdateSuccess();
     } catch (err) {
@@ -321,7 +347,7 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
         <section className="ai-assist-panel__section" aria-labelledby="ai-suggested-category-title">
           <div className="ai-assist-panel__section-header">
             <h4 id="ai-suggested-category-title" className="ai-assist-panel__section-label">Suggested Category</h4>
-            {!categoryLoading && !categoryError && categoryPrediction && !isOverridingCategory && (
+            {!categoryLoading && !categoryError && categoryPrediction && !isOverridingCategory && !effectiveAppliedCategoryId && (
               <div className="ai-assist-panel__confidence-wrapper">
                 <span className="ai-assist-panel__confidence-label">Confidence</span>
                 <span className="ai-assist-panel__confidence-badge">
@@ -339,6 +365,15 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
             <div className="ai-assist-panel__inline-error">
               <LuCircleAlert />
               <span>Failed to load category prediction.</span>
+            </div>
+          ) : effectiveAppliedCategoryId ? (
+            <div className="ai-assist-panel__suggestion-container">
+              <div className="ai-assist-panel__suggestion-row">
+                <span className="ai-assist-panel__suggestion-value">
+                  {categoryMap[effectiveAppliedCategoryId] || effectiveAppliedCategoryId}
+                </span>
+                <span className="ai-assist-panel__applied-badge">✓ Applied</span>
+              </div>
             </div>
           ) : isOverridingCategory ? (
             <div className="ai-assist-panel__override-container">
@@ -433,7 +468,10 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
         <section className="ai-assist-panel__section" aria-labelledby="ai-suggested-priority-title">
           <div className="ai-assist-panel__section-header">
             <h4 id="ai-suggested-priority-title" className="ai-assist-panel__section-label">Suggested Priority</h4>
-            {!priorityLoading && !priorityError && priorityPrediction && priorityPrediction.status !== "manual_triage_required" && !isOverridingPriority && (
+            {!priorityLoading && !priorityError && priorityPrediction && 
+             priorityPrediction.status !== "manual_triage_required" &&
+             (priorityPrediction.priority || "").toLowerCase() !== "needs manual triage" &&
+             !isOverridingPriority && !effectiveAppliedPriority && (
               <div className="ai-assist-panel__confidence-wrapper">
                 <span className="ai-assist-panel__confidence-label">Confidence</span>
                 <span className="ai-assist-panel__confidence-badge">
@@ -451,6 +489,13 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
             <div className="ai-assist-panel__inline-error">
               <LuCircleAlert />
               <span>Failed to load priority prediction.</span>
+            </div>
+          ) : effectiveAppliedPriority ? (
+            <div className="ai-assist-panel__suggestion-container">
+              <div className="ai-assist-panel__suggestion-row">
+                <StatusBadge status={effectiveAppliedPriority} />
+                <span className="ai-assist-panel__applied-badge">✓ Applied</span>
+              </div>
             </div>
           ) : isOverridingPriority ? (
             <div className="ai-assist-panel__override-container">
@@ -498,7 +543,8 @@ export default function AIAssistPanel({ ticket, categoryMap, onUpdateSuccess }) 
               )}
             </div>
           ) : priorityPrediction ? (
-            priorityPrediction.status === "manual_triage_required" ? (
+            (priorityPrediction.status === "manual_triage_required" ||
+             (priorityPrediction.priority || "").toLowerCase() === "needs manual triage") ? (
               <div className="ai-assist-panel__suggestion-container">
                 <div className="ai-assist-panel__suggestion-row">
                   <span className="ai-assist-panel__manual-review">Manual review required</span>
