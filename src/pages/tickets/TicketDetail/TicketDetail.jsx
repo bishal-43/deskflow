@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import PropTypes from "prop-types";
 import clsx from "clsx";
@@ -9,6 +9,7 @@ import Button from "@/components/ui/Button";
 import Loader from "@/components/ui/Loader";
 import { useTicketDetail } from "@/hooks/useTicketDetail";
 import AIAssistPanel from "./components/AIAssistPanel";
+import SuggestedReplyPanel from "./components/SuggestedReplyPanel";
 import { useAuth } from "@/hooks/useAuth";
 import { formatEnumLabel, formatDate, formatFileSize } from "@/utils/formatters";
 import { ROUTES } from "@/constants/routes";
@@ -97,8 +98,20 @@ const getAvatarColor = (name) => {
   return colors[index];
 };
 
-function AddCommentForm({ onSubmit, isSubmitting }) {
-  const [commentText, setCommentText] = useState("");
+function AddCommentForm({ onSubmit, isSubmitting, prefillText = "", onPrefillConsumed }) {
+  const [commentText, setCommentText] = useState(prefillText);
+  const textareaRef = useRef(null);
+
+  // When the parent sets a prefill (from "Use this reply"), update the textarea
+  // and scroll it into view so the agent sees it has been populated.
+  useEffect(() => {
+    if (prefillText) {
+      setCommentText(prefillText);
+      if (onPrefillConsumed) onPrefillConsumed();
+      // Scroll textarea into view with a short delay so the DOM has updated
+      setTimeout(() => textareaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+    }
+  }, [prefillText]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -112,6 +125,7 @@ function AddCommentForm({ onSubmit, isSubmitting }) {
     <form onSubmit={handleSubmit} className="comment-form">
       <p className="comment-form-title">Add a Comment</p>
       <textarea
+        ref={textareaRef}
         className="comment-input-area"
         value={commentText}
         onChange={(e) => setCommentText(e.target.value)}
@@ -132,6 +146,8 @@ function AddCommentForm({ onSubmit, isSubmitting }) {
 AddCommentForm.propTypes = {
   onSubmit: PropTypes.func.isRequired,
   isSubmitting: PropTypes.bool.isRequired,
+  prefillText: PropTypes.string,
+  onPrefillConsumed: PropTypes.func,
 };
 
 function CommentNode({ comment, depth, onReplySubmit, renderReplies, userMap }) {
@@ -451,6 +467,7 @@ export default function TicketDetail() {
   const [commentsLoading, setCommentsLoading] = useState(true);
   const [commentsError, setCommentsError] = useState(null);
   const [submittingComment, setSubmittingComment] = useState(false);
+  const [commentPrefill, setCommentPrefill] = useState("");
 
   const [activities, setActivities] = useState([]);
   const [activitiesLoading, setActivitiesLoading] = useState(true);
@@ -657,7 +674,12 @@ export default function TicketDetail() {
 
               <Card title="Comments">
                 <div className="comments-container">
-                  <AddCommentForm onSubmit={handlePostComment} isSubmitting={submittingComment} />
+                  <AddCommentForm
+                    onSubmit={handlePostComment}
+                    isSubmitting={submittingComment}
+                    prefillText={commentPrefill}
+                    onPrefillConsumed={() => setCommentPrefill("")}
+                  />
 
                   {commentsLoading ? (
                     <Loader label="Loading comments..." />
@@ -686,6 +708,13 @@ export default function TicketDetail() {
             <div className="ticket-detail-sidebar-column">
               {role === "agent" && (
                 <AIAssistPanel ticket={ticket} categoryMap={categoryMap} onUpdateSuccess={handlePageRetry} />
+              )}
+
+              {role === "agent" && (
+                <SuggestedReplyPanel
+                  ticket={ticket}
+                  onUseSuggestion={(text) => setCommentPrefill(text)}
+                />
               )}
 
               {(role === "agent" || role === "admin") && (
