@@ -7,7 +7,7 @@ export const ROUTES = {
   EMPLOYEE_DASHBOARD: "/employee/dashboard",
 
   // Agent
-  AGENT_DASHBOARD: "/agent/dashboard",
+  AGENT_DASHBOARD: "/agent/my-tickets",
   AGENT_TEAM_QUEUE: "/agent/team-queue",
 
   // Admin

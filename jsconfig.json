@@ -7,6 +7,7 @@
     "checkJs": false,
     "jsx": "react-jsx",
     "moduleResolution": "bundler",
+    "module": "ESNext",
     "forceConsistentCasingInFileNames": false
   },
   "include": ["src"]
