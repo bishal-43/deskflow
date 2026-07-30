@@ -229,14 +229,32 @@ jobs:
             # Check if port 80 is already bound by another process and log it
             PORT_HOLDER=$(sudo lsof -i :80 -t 2>/dev/null || true)
             if [ -n "$PORT_HOLDER" ]; then
-              log "Port 80 is held by PID(s): $PORT_HOLDER — checking if it is a Docker container..."
-              # If a Docker container (not our target) is holding the port, stop it
+              log "Port 80 is held by PID(s): $PORT_HOLDER — identifying..."
+
+              # Stop any Docker container holding port 80
               BLOCKING_CONTAINER=$(docker ps --filter "publish=80" --format "{{.Names}}" | grep -v "^$CONTAINER$" || true)
               if [ -n "$BLOCKING_CONTAINER" ]; then
-                log "Stopping blocking container: $BLOCKING_CONTAINER"
+                log "Stopping blocking Docker container: $BLOCKING_CONTAINER"
                 docker stop "$BLOCKING_CONTAINER" > /dev/null 2>&1 || true
                 sleep 1
               fi
+
+              # Stop native services that commonly bind port 80
+              for SVC in nginx apache2 httpd; do
+                if sudo systemctl is-active --quiet "$SVC" 2>/dev/null; then
+                  log "Stopping system service: $SVC"
+                  sudo systemctl stop "$SVC" > /dev/null 2>&1 || true
+                fi
+              done
+              sleep 1
+
+              # Final check
+              REMAINING=$(sudo lsof -i :80 -t 2>/dev/null || true)
+              if [ -n "$REMAINING" ]; then
+                error "Port 80 still in use by PID(s): $REMAINING after cleanup. Cannot proceed."
+                exit 5
+              fi
+              log "Port 80 is now free."
             fi
 
             if docker run -d \
