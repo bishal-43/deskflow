@@ -1,16 +1,23 @@
 .layout {
   display: flex;
-  min-height: 100vh;
+  /* 100% fills the #root which is itself 100% of html/body/viewport.
+     overflow:hidden ensures nothing bleeds outside this box. */
+  height: 100%;
   width: 100%;
-  max-width: 100vw;
-  overflow-x: hidden;
+  overflow: hidden;
   background-color: var(--color-background);
 }
 
+/*
+ * .layout__main is the flex column to the right of the sidebar.
+ * overflow:hidden here is intentional — the header must never scroll
+ * away. Only .container (the child below the header) scrolls.
+ */
 .layout__main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  overflow-x: hidden;
-}
+  overflow: hidden;
+  height: 100%;
+}

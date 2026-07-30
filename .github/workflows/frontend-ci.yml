@@ -168,7 +168,7 @@ jobs:
               --password-stdin
 
             docker stop deskflow-frontend || true
-            docker rm deskflow-frontend || true
+            docker rm -f deskflow-frontend || true
             docker image rm -f "$IMAGE" || true
 
             docker pull "$IMAGE"

@@ -185,6 +185,16 @@ export const apiClient = {
       body: JSON.stringify(data),
       ...options,
     }),
+  patch: (path, body, options = {}) =>
+    request(path, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers,
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      ...options,
+    }),
   delete: (path, options = {}) =>
     request(path, {
       method: "DELETE",

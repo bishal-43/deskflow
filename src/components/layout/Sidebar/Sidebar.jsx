@@ -6,10 +6,10 @@ import {
   LuUsers,
   LuClock,
   LuSettings,
-  LuTrendingUp,
   LuX,
   LuCirclePlus,
-  LuLayoutDashboard,
+  LuLogOut,
+  LuUserRound,
 } from "react-icons/lu";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -27,13 +27,12 @@ const NAV_ITEMS_BY_ROLE = {
   agent: [
     { to: ROUTES.AGENT_TEAM_QUEUE, label: "Team Queue", icon: LuUsers },
     { to: ROUTES.AGENT_DASHBOARD, label: "My Tickets", icon: LuUserCog },
+    { to: ROUTES.AGENT_SUPPORT_OPS, label: "Support Ops", icon: LuSettings },
   ],
   admin: [
     { to: ROUTES.ADMIN_SETTINGS_SLA_ROUTING, label: "SLA & Routing", icon: LuClock },
     { to: ROUTES.ADMIN_SETTINGS_TEAMS_AGENTS, label: "Teams & Agents", icon: LuUsers },
     { to: ROUTES.ADMIN_SETTINGS_SUPPORT_OPS, label: "Support Ops", icon: LuSettings },
-    { to: ROUTES.ADMIN_SETTINGS_AGENT_PERFORMANCE, label: "Agent Performance", icon: LuTrendingUp },
-    { to: ROUTES.ADMIN_SETTINGS_EXECUTIVE_SUMMARY, label: "Executive Summary", icon: LuLayoutDashboard },
   ],
 };
 
@@ -44,8 +43,10 @@ const NAV_ITEMS_BY_ROLE = {
  * Filters links according to the authenticated user's role.
  */
 export default function Sidebar({ isOpen = false, onClose = () => {} }) {
-  const { role } = useAuth();
+  const { role, user, logout } = useAuth();
   const navItems = NAV_ITEMS_BY_ROLE[role] || [];
+
+  const displayRole = role ? role.charAt(0).toUpperCase() + role.slice(1) : "";
 
   return (
     <>
@@ -84,6 +85,27 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
             </NavLink>
           ))}
         </nav>
+
+        {user && (
+          <div className="sidebar__footer">
+            <div className="sidebar__user-info">
+              <LuUserRound className="sidebar__user-avatar" aria-hidden="true" />
+              <div className="sidebar__user-details">
+                <span className="sidebar__user-name">{user.name}</span>
+                <span className="sidebar__user-role">{displayRole}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="sidebar__logout-btn"
+              onClick={logout}
+              aria-label="Log out"
+              title="Log out"
+            >
+              <LuLogOut size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </aside>
     </>
   );
