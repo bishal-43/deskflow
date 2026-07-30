@@ -8,6 +8,7 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import Button from "@/components/ui/Button";
 import Loader from "@/components/ui/Loader";
 import { useTicketDetail } from "@/hooks/useTicketDetail";
+import AIAssistPanel from "./components/AIAssistPanel";
 import { useAuth } from "@/hooks/useAuth";
 import { formatEnumLabel, formatDate, formatFileSize } from "@/utils/formatters";
 import { ROUTES } from "@/constants/routes";
@@ -16,8 +17,10 @@ import {
   fetchTicketComments,
   createTicketComment,
   fetchTicketActivities,
+  assignTicketToAgent,
 } from "@/services/ticketService";
 import { fetchCategories } from "@/services/categoryService";
+import { getAgents } from "@/services/userService";
 import {
   LuRefreshCw,
   LuMessageSquare,
@@ -34,22 +37,22 @@ function buildTicketFields(ticket, userMap, categoryMap) {
   const resolveCategory = (id) => categoryMap[id] || id || "—";
 
   return [
-    { label: "Ticket #", value: ticket.ticketNumber },
-    { label: "Title", value: ticket.title },
-    { label: "Description", value: ticket.description || "—", fullWidth: true },
-    { label: "Priority", value: <StatusBadge status={formatEnumLabel(ticket.priority)} /> },
-    { label: "Status", value: <StatusBadge status={formatEnumLabel(ticket.status)} /> },
-    { label: "Category", value: resolveCategory(ticket.categoryId) },
-    { label: "Created by", value: resolveUser(ticket.createdBy) },
-    { label: "Assigned to", value: ticket.assignedTo ? resolveUser(ticket.assignedTo) : "Unassigned" },
-    { label: "Reopen count", value: ticket.reopenCount ?? 0 },
-    { label: "Response SLA due", value: formatDate(ticket.responseSlaDueAt) },
-    { label: "SLA due", value: formatDate(ticket.slaDueAt) },
-    { label: "First responded at", value: formatDate(ticket.firstRespondedAt) },
-    { label: "Resolved at", value: formatDate(ticket.resolvedAt) },
-    { label: "Closed at", value: formatDate(ticket.closedAt) },
-    { label: "Created at", value: formatDate(ticket.createdAt) },
-    { label: "Updated at", value: formatDate(ticket.updatedAt) },
+    { label: "Ticket #",          value: ticket.ticketNumber },
+    { label: "Title",             value: ticket.title },
+    { label: "Description",       value: ticket.description || "—", fullWidth: true },
+    { label: "Priority",          value: <StatusBadge status={formatEnumLabel(ticket.priority)} /> },
+    { label: "Status",            value: <StatusBadge status={formatEnumLabel(ticket.status)} /> },
+    { label: "Category",          value: resolveCategory(ticket.categoryId) },
+    { label: "Created by",        value: resolveUser(ticket.createdBy) },
+    { label: "Assigned to",       value: ticket.assignedTo ? resolveUser(ticket.assignedTo) : "Unassigned" },
+    { label: "Reopen count",      value: ticket.reopenCount ?? 0 },
+    { label: "Response SLA due",  value: formatDate(ticket.responseSlaDueAt) },
+    { label: "SLA due",           value: formatDate(ticket.slaDueAt) },
+    { label: "First responded at",value: formatDate(ticket.firstRespondedAt) },
+    { label: "Resolved at",       value: formatDate(ticket.resolvedAt) },
+    { label: "Closed at",         value: formatDate(ticket.closedAt) },
+    { label: "Created at",        value: formatDate(ticket.createdAt) },
+    { label: "Updated at",        value: formatDate(ticket.updatedAt) },
   ];
 }
 
@@ -78,13 +81,13 @@ const getInitials = (name) => {
 const getAvatarColor = (name) => {
   if (!name || name === "Unknown User") return "var(--color-primary)";
   const colors = [
-    "#4f46e5",
-    "#0ea5e9",
-    "#10b981",
-    "#f59e0b",
-    "#ef4444",
-    "#8b5cf6",
-    "#ec4899",
+    "#4f46e5", // Indigo
+    "#0ea5e9", // Sky
+    "#10b981", // Emerald
+    "#f59e0b", // Amber
+    "#ef4444", // Rose
+    "#8b5cf6", // Violet
+    "#ec4899", // Pink
   ];
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
@@ -118,12 +121,7 @@ function AddCommentForm({ onSubmit, isSubmitting }) {
         aria-label="Comment content"
       />
       <div className="comment-form-buttons">
-        <Button
-          type="submit"
-          size="sm"
-          disabled={isSubmitting || !commentText.trim()}
-          aria-label={isSubmitting ? "Submitting comment" : "Post comment"}
-        >
+        <Button type="submit" size="sm" disabled={isSubmitting || !commentText.trim()}>
           {isSubmitting ? "Submitting..." : "Post Comment"}
         </Button>
       </div>
@@ -140,6 +138,8 @@ function CommentNode({ comment, depth, onReplySubmit, renderReplies, userMap }) 
   const [isReplying, setIsReplying] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const canReply = true;
 
   const handleReplySubmit = async (e) => {
     e.preventDefault();
@@ -204,12 +204,7 @@ function CommentNode({ comment, depth, onReplySubmit, renderReplies, userMap }) 
     <div className="comment-node-container" style={{ paddingLeft: depth > 0 ? "var(--space-lg)" : "0" }}>
       <div className="comment-card-wrapper">
         <div className="comment-avatar-container">
-          <div
-            className="comment-avatar"
-            style={{ backgroundColor: getAvatarColor(authorName) }}
-            title={authorName}
-            aria-hidden="true"
-          >
+          <div className="comment-avatar" style={{ backgroundColor: getAvatarColor(authorName) }} title={authorName}>
             {getInitials(authorName)}
           </div>
         </div>
@@ -222,27 +217,23 @@ function CommentNode({ comment, depth, onReplySubmit, renderReplies, userMap }) 
           </div>
           <p className="comment-body">{renderCommentText(commentContent)}</p>
 
-          <div className="comment-actions">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsReplying(!isReplying)}
-              aria-label={isReplying ? "Cancel reply" : `Reply to ${authorName}`}
-              aria-expanded={isReplying}
-            >
-              {isReplying ? "Cancel" : "Reply"}
-            </Button>
-          </div>
+          {canReply && (
+            <div className="comment-actions">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsReplying(!isReplying)}
+                aria-label={isReplying ? "Cancel replying" : `Reply to ${authorName}`}
+              >
+                {isReplying ? "Cancel" : "Reply"}
+              </Button>
+            </div>
+          )}
         </div>
       </div>
 
       {isReplying && (
-        <form
-          onSubmit={handleReplySubmit}
-          className="comment-reply-form"
-          style={{ paddingLeft: "3rem" }}
-          aria-label={`Reply to ${authorName}`}
-        >
+        <form onSubmit={handleReplySubmit} className="comment-reply-form" style={{ paddingLeft: "3rem" }}>
           <p className="comment-form-title">Reply to {authorName}</p>
           <textarea
             className="comment-input-area"
@@ -260,16 +251,10 @@ function CommentNode({ comment, depth, onReplySubmit, renderReplies, userMap }) 
               size="sm"
               onClick={() => setIsReplying(false)}
               disabled={isSubmitting}
-              aria-label="Cancel reply"
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              size="sm"
-              disabled={isSubmitting || !replyText.trim()}
-              aria-label={isSubmitting ? "Submitting reply" : "Submit reply"}
-            >
+            <Button type="submit" size="sm" disabled={isSubmitting || !replyText.trim()}>
               {isSubmitting ? "Submitting..." : "Submit Reply"}
             </Button>
           </div>
@@ -383,10 +368,7 @@ function ActivityItem({ activity, userMap, categoryMap }) {
     return formatEnumLabel(val);
   };
 
-  const showValues =
-    type !== "COMMENT_ADDED" &&
-    type !== "TICKET_CREATED" &&
-    (activity.oldValue || activity.newValue);
+  const showValues = type !== "COMMENT_ADDED" && type !== "TICKET_CREATED" && (activity.oldValue || activity.newValue);
   const oldValue = resolveValue(activity.oldValue);
   const newValue = resolveValue(activity.newValue);
   const timestamp = activity.timestamp || activity.createdAt;
@@ -402,11 +384,11 @@ function ActivityItem({ activity, userMap, categoryMap }) {
           <span className="activity-item-action">{actionLabel}</span>
         </div>
         {showValues && (
-          <div className="activity-item-changes" aria-label={`Changed from ${oldValue} to ${newValue}`}>
+          <div className="activity-item-changes">
             {oldValue && (
               <>
                 <span className="activity-item-val-old">{oldValue}</span>
-                <span className="activity-item-arrow" aria-hidden="true">&rarr;</span>
+                <span className="activity-item-arrow">&rarr;</span>
               </>
             )}
             <span className="activity-item-val-new">{newValue}</span>
@@ -428,7 +410,42 @@ export default function TicketDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { ticket, isLoading, error, isNotFound, retry } = useTicketDetail(id);
-  const { user } = useAuth();
+  const { role, user } = useAuth();
+
+  const [agents, setAgents] = useState([]);
+  const [isReassigning, setIsReassigning] = useState(false);
+  const [selectedAgentForAssign, setSelectedAgentForAssign] = useState("");
+  const [isTimelineExpanded, setIsTimelineExpanded] = useState(true);
+
+  useEffect(() => {
+    if (ticket) {
+      setSelectedAgentForAssign(ticket.assignedTo || "");
+    }
+  }, [ticket]);
+
+  useEffect(() => {
+    if (role === "agent" || role === "admin") {
+      getAgents()
+        .then((data) => {
+          setAgents(data || []);
+        })
+        .catch((err) => console.error("Failed to load agents", err));
+    }
+  }, [role]);
+
+  const handleReassignSubmit = async (e) => {
+    e.preventDefault();
+    setIsReassigning(true);
+    try {
+      await assignTicketToAgent(ticket, selectedAgentForAssign || null);
+      showToast.success("Agent assigned successfully.");
+      handlePageRetry();
+    } catch (err) {
+      showToast.error(err.message || "Failed to assign agent.");
+    } finally {
+      setIsReassigning(false);
+    }
+  };
 
   const [comments, setComments] = useState([]);
   const [commentsLoading, setCommentsLoading] = useState(true);
@@ -440,7 +457,15 @@ export default function TicketDetail() {
   const [activitiesError, setActivitiesError] = useState(null);
 
   const [categoryMap, setCategoryMap] = useState({});
-  const [userMap, setUserMap] = useState({});
+  const [userMap, setUserMap] = useState({
+    "35eb677c-560c-4288-8ef1-356b82182415": "suresh kumar",
+    "3c5137c3-7ac3-4ef7-9153-d9d96a296467": "ramesh kumar",
+    "6900fd5d-4641-412a-9ab7-234aff17955a": "System admin",
+    "43ad9357-d804-411b-a932-0d8058bf487f": "Sakshi Singh",
+    "1452421c-45b6-4dd8-8cca-779ba4380d19": "Vignesh kumar",
+    "fe44beee-63f5-47fa-9159-55157a1d37cf": "Jane Smith",
+    "780b57f5-7d63-4a8c-b03d-05e237c04450": "Anandi Kumari",
+  });
 
   const harvestUsers = useCallback((newActivities, newComments) => {
     setUserMap((prev) => {
@@ -564,12 +589,7 @@ export default function TicketDetail() {
         subtitle="Full ticket record, including attachments and history."
       />
       <div className="ticket-detail-back">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => navigate(ROUTES.TICKETS)}
-          aria-label="Back to ticket queue"
-        >
+        <Button variant="outline" size="sm" onClick={() => navigate(ROUTES.TICKETS)} aria-label="Back to ticket queue">
           Back to queue
         </Button>
       </div>
@@ -583,7 +603,7 @@ export default function TicketDetail() {
         <Card>
           <div className="ticket-detail-error">
             <p>{error}</p>
-            <Button variant="outline" size="sm" onClick={handlePageRetry} aria-label="Retry loading ticket">
+            <Button variant="outline" size="sm" onClick={handlePageRetry}>
               Retry
             </Button>
           </div>
@@ -593,94 +613,178 @@ export default function TicketDetail() {
           <p>No ticket data was returned. Please try again.</p>
         </Card>
       ) : (
-        <div className="ticket-detail-grid">
-          <Card title="Ticket details">
-            <dl className="ticket-detail-fields">
-              {buildTicketFields(ticket, userMap, categoryMap).map(({ label, value, fullWidth }) => (
-                <div
-                  key={label}
-                  className={fullWidth ? "ticket-detail-fields__full" : undefined}
-                >
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </Card>
-
-          <Card title="Attachments">
-            {ticket.attachments && ticket.attachments.length > 0 ? (
-              <ul className="ticket-attachments">
-                {ticket.attachments.map((attachment) => (
-                  <li key={attachment.id} className="ticket-attachments__item">
-                    <a href={attachment.fileUrl} target="_blank" rel="noreferrer">
-                      {attachment.fileName}
-                    </a>
-                    <span className="ticket-attachments__meta">
-                      {attachment.fileType} · {formatFileSize(attachment.fileSize)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="ticket-detail-empty">No attachments on this ticket.</p>
-            )}
-          </Card>
-
-          <Card title="Comments">
-            <div className="comments-container">
-              <AddCommentForm onSubmit={handlePostComment} isSubmitting={submittingComment} />
-
-              {commentsLoading ? (
-                <Loader label="Loading comments..." />
-              ) : commentsError ? (
-                <div className="ticket-detail-error">
-                  <p>{commentsError}</p>
-                  <Button variant="outline" size="sm" onClick={loadComments} aria-label="Retry loading comments">
-                    Retry
-                  </Button>
-                </div>
-              ) : comments.length > 0 ? (
-                <CommentList
-                  comments={comments}
-                  onReplySubmit={handleReplySubmit}
-                  userMap={userMap}
-                />
-              ) : (
-                <p className="ticket-detail-empty">No comments on this ticket yet.</p>
-              )}
+        <div className="ticket-detail-container">
+          {/* Header Card */}
+          <div className="ticket-detail-header-card">
+            <div className="ticket-detail-header-left">
+              <h2 className="ticket-detail-header-title">{ticket.title}</h2>
+              <div className="ticket-detail-header-badges">
+                <StatusBadge status={formatEnumLabel(ticket.status)} />
+                <StatusBadge status={formatEnumLabel(ticket.priority)} />
+                <span className="ticket-detail-header-tag ticket-detail-header-category">
+                  {categoryMap[ticket.categoryId] || ticket.categoryId || "—"}
+                </span>
+                <span className="ticket-detail-header-tag ticket-detail-header-assignee">
+                  Assigned: {ticket.assignedTo ? (userMap[ticket.assignedTo] || ticket.assignedTo) : "Unassigned"}
+                </span>
+              </div>
             </div>
-          </Card>
+          </div>
 
-          <Card title="Activity timeline">
-            <div className="activity-timeline-container">
-              {activitiesLoading ? (
-                <Loader label="Loading activity timeline..." />
-              ) : activitiesError ? (
-                <div className="ticket-detail-error">
-                  <p>{activitiesError}</p>
-                  <Button variant="outline" size="sm" onClick={loadActivities} aria-label="Retry loading activity timeline">
-                    Retry
-                  </Button>
-                </div>
-              ) : activities.length > 0 ? (
-                <ul className="activity-list" aria-label="Activity timeline">
-                  {activities.map((activity) => (
-                    <ActivityItem
-                      key={activity.id || activity.timestamp}
-                      activity={activity}
+          <div className="ticket-detail-workspace">
+            {/* Left Column (Primary Workspace) */}
+            <div className="ticket-detail-primary-column">
+              <Card title="Description">
+                <p className="ticket-detail-description-text">{ticket.description || "No description provided."}</p>
+                {ticket.attachments && ticket.attachments.length > 0 && (
+                  <div className="ticket-detail-attachments-section">
+                    <h5 className="ticket-detail-attachments-title">Attachments</h5>
+                    <ul className="ticket-attachments">
+                      {ticket.attachments.map((attachment) => (
+                        <li key={attachment.id} className="ticket-attachments__item">
+                          <a href={attachment.fileUrl} target="_blank" rel="noreferrer">
+                            {attachment.fileName}
+                          </a>
+                          <span className="ticket-attachments__meta">
+                            {attachment.fileType} · {formatFileSize(attachment.fileSize)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </Card>
+
+              <Card title="Comments">
+                <div className="comments-container">
+                  <AddCommentForm onSubmit={handlePostComment} isSubmitting={submittingComment} />
+
+                  {commentsLoading ? (
+                    <Loader label="Loading comments..." />
+                  ) : commentsError ? (
+                    <div className="ticket-detail-error">
+                      <p>{commentsError}</p>
+                      <Button variant="outline" size="sm" onClick={loadComments}>
+                        Retry
+                      </Button>
+                    </div>
+                  ) : comments.length > 0 ? (
+                    <CommentList
+                      comments={comments}
+                      onReplySubmit={handleReplySubmit}
+                      userRole={role}
                       userMap={userMap}
-                      categoryMap={categoryMap}
                     />
-                  ))}
-                </ul>
-              ) : (
-                <p className="ticket-detail-empty">No activities recorded yet.</p>
-              )}
+                  ) : (
+                    <p className="ticket-detail-empty">No comments on this ticket yet.</p>
+                  )}
+                </div>
+              </Card>
             </div>
-          </Card>
+
+            {/* Right Column (Agent Sidebar / Metadata) */}
+            <div className="ticket-detail-sidebar-column">
+              {role === "agent" && (
+                <AIAssistPanel ticket={ticket} categoryMap={categoryMap} onUpdateSuccess={handlePageRetry} />
+              )}
+
+              {(role === "agent" || role === "admin") && (
+                <Card title="Assignment">
+                  <div className="ticket-detail-assignment-info">
+                    <p>
+                      <strong>Assigned Agent:</strong>{" "}
+                      {ticket.assignedTo ? (userMap[ticket.assignedTo] || ticket.assignedTo) : "Unassigned"}
+                    </p>
+                  </div>
+                  <form onSubmit={handleReassignSubmit} className="ticket-detail-reassign-form">
+                    <select
+                      value={selectedAgentForAssign}
+                      onChange={(e) => setSelectedAgentForAssign(e.target.value)}
+                      disabled={isReassigning}
+                      className="ai-assist-panel__select"
+                    >
+                      <option value="">-- Reassign Agent --</option>
+                      {agents.map((agent) => (
+                        <option key={agent.id} value={agent.id}>
+                          {agent.firstName} {agent.lastName}
+                        </option>
+                      ))}
+                    </select>
+                    <Button size="sm" type="submit" disabled={isReassigning || selectedAgentForAssign === (ticket.assignedTo || "")}>
+                      {isReassigning ? "Assigning..." : "Assign"}
+                    </Button>
+                  </form>
+                </Card>
+              )}
+
+              <Card title="SLA Summary">
+                <div className="ticket-detail-sla-summary">
+                  <div className="ticket-detail-sla-item">
+                    <span>Response Target:</span>
+                    <strong>{formatDate(ticket.responseSlaDueAt) || "No target"}</strong>
+                  </div>
+                  <div className="ticket-detail-sla-item">
+                    <span>Resolution Target:</span>
+                    <strong>{formatDate(ticket.slaDueAt) || "No target"}</strong>
+                  </div>
+                </div>
+              </Card>
+            </div>
+          </div>
+
+          {/* Activity Timeline Section */}
+          <div className="ticket-detail-timeline-row">
+            <Card
+              title={
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
+                  <span>Activity timeline</span>
+                  <Button variant="outline" size="sm" onClick={() => setIsTimelineExpanded(!isTimelineExpanded)}>
+                    {isTimelineExpanded ? "Collapse" : "Expand"}
+                  </Button>
+                </div>
+              }
+            >
+              {isTimelineExpanded && (
+                <div className="activity-timeline-container">
+                  {activitiesLoading ? (
+                    <Loader label="Loading activity timeline..." />
+                  ) : activitiesError ? (
+                    <div className="ticket-detail-error">
+                      <p>{activitiesError}</p>
+                      <Button variant="outline" size="sm" onClick={loadActivities}>
+                        Retry
+                      </Button>
+                    </div>
+                  ) : activities.length > 0 ? (
+                    <ul className="activity-list">
+                      {activities
+                        .filter((act) => {
+                          if (role === "employee") {
+                            return ["TICKET_CREATED", "STATUS_TRANSITION", "STATUS_CHANGED", "COMMENT_ADDED"].includes(
+                              act.activityType
+                            );
+                          }
+                          return true;
+                        })
+                        .map((activity) => (
+                          <ActivityItem
+                            key={activity.id || activity.timestamp}
+                            activity={activity}
+                            userMap={userMap}
+                            categoryMap={categoryMap}
+                          />
+                        ))}
+                    </ul>
+                  ) : (
+                    <p className="ticket-detail-empty">No activities recorded yet.</p>
+                  )}
+                </div>
+              )}
+            </Card>
+          </div>
         </div>
       )}
     </>
   );
 }
+
