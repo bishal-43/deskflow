@@ -90,3 +90,7 @@ Desktop.ini
 # Misc
 .idea/
 *.log
+
+# Playwright
+playwright-report/
+test-results/
