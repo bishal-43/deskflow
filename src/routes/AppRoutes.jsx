@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import MainLayout from "@/layouts/MainLayout";
 import PublicLayout from "@/layouts/PublicLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import ErrorBoundary from "@/components/common/ErrorBoundary";
 import Login from "@/pages/auth/Login";
 import EmployeeDashboard from "@/pages/employee/Dashboard";
 import AgentDashboard from "@/pages/agent/Dashboard";
@@ -13,12 +14,10 @@ import AdminDashboard from "@/pages/admin/Dashboard";
 import Loader from "@/components/ui/Loader";
 
 // Lazy-loaded Admin pages
-const AdminSettingsLayout = lazy(() => import("@/pages/admin/settings/components/AdminSettingsLayout"));
+const AdminSettingsLayout = lazy(() => import("@/pages/admin/settings/components/AdminSettingsLayout.jsx"));
 const SlaRouting = lazy(() => import("@/pages/admin/settings/pages/SlaRouting"));
 const TeamsAgents = lazy(() => import("@/pages/admin/settings/pages/TeamsAgents"));
 const SupportOps = lazy(() => import("@/pages/admin/settings/pages/SupportOps"));
-const AgentPerformance = lazy(() => import("@/pages/admin/settings/pages/AgentPerformance"));
-const ExecutiveSummary = lazy(() => import("@/pages/admin/settings/pages/ExecutiveSummary"));
 
 import TicketDetail from "@/pages/tickets/TicketDetail";
 import TicketSubmission from "@/pages/tickets/TicketSubmission";
@@ -115,6 +114,17 @@ export default function AppRoutes() {
         />
 
         <Route
+          path={ROUTES.AGENT_SUPPORT_OPS}
+          element={
+            <ProtectedRoute allowedRoles={["agent"]}>
+              <Suspense fallback={<Loader label="Loading..." />}>
+                <SupportOps />
+              </Suspense>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
           path={ROUTES.ADMIN_DASHBOARD}
           element={<Navigate to={ROUTES.ADMIN_SETTINGS_SLA_ROUTING} replace />}
         />
@@ -123,9 +133,11 @@ export default function AppRoutes() {
           path={ROUTES.ADMIN_SETTINGS}
           element={
             <ProtectedRoute allowedRoles={["admin"]}>
-              <Suspense fallback={<Loader label="Loading settings..." />}>
-                <AdminSettingsLayout />
-              </Suspense>
+              <ErrorBoundary>
+                <Suspense fallback={<Loader label="Loading settings..." />}>
+                  <AdminSettingsLayout />
+                </Suspense>
+              </ErrorBoundary>
             </ProtectedRoute>
           }
         >
@@ -133,26 +145,10 @@ export default function AppRoutes() {
             index
             element={<Navigate to={ROUTES.ADMIN_SETTINGS_SLA_ROUTING} replace />}
           />
-          <Route
-            path={ROUTES.ADMIN_SETTINGS_SLA_ROUTING}
-            element={<SlaRouting />}
-          />
-          <Route
-            path={ROUTES.ADMIN_SETTINGS_TEAMS_AGENTS}
-            element={<TeamsAgents />}
-          />
-          <Route
-            path={ROUTES.ADMIN_SETTINGS_SUPPORT_OPS}
-            element={<SupportOps />}
-          />
-          <Route
-            path={ROUTES.ADMIN_SETTINGS_AGENT_PERFORMANCE}
-            element={<AgentPerformance />}
-          />
-          <Route
-            path={ROUTES.ADMIN_SETTINGS_EXECUTIVE_SUMMARY}
-            element={<ExecutiveSummary />}
-          />
+          {/* Child routes must be relative (no leading slash) when nested */}
+          <Route path="sla-routing" element={<SlaRouting />} />
+          <Route path="teams-agents" element={<TeamsAgents />} />
+          <Route path="support-ops" element={<SupportOps />} />
         </Route>
 
         {/* Legacy redirect for old Configuration page bookmarking */}

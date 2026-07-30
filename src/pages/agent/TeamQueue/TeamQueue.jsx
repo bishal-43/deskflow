@@ -8,6 +8,7 @@ import { fetchCategories } from "@/services/categoryService";
 import { showToast } from "@/components/ui/Toast";
 import { formatEnumLabel } from "@/utils/formatters";
 import { SORT_BY_OPTIONS, SORT_DIR_OPTIONS } from "@/constants/ticketOptions";
+import notificationEvents from "@/services/notificationEvents";
 import { useAuth } from "@/hooks/useAuth";
 import "./TeamQueue.css";
 
@@ -149,6 +150,8 @@ export default function TeamQueue() {
         })
       );
       showToast.success(`${succeeded} ticket${succeeded === 1 ? "" : "s"} assigned.`);
+      // Signal notification system — assignment creates a notification for the assignee.
+      notificationEvents.emit("ticketMutated");
     }
     if (failed.length > 0) {
       const reason = failed[0]?.reason?.message || "Could not assign the selected tickets.";
