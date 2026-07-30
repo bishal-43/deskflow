@@ -225,6 +225,20 @@ jobs:
             # Step 5 – Start new container
             # ─────────────────────────────────────────────────────────────────
             log "Step 5/6 – Starting new container..."
+
+            # Check if port 80 is already bound by another process and log it
+            PORT_HOLDER=$(sudo lsof -i :80 -t 2>/dev/null || true)
+            if [ -n "$PORT_HOLDER" ]; then
+              log "Port 80 is held by PID(s): $PORT_HOLDER — checking if it is a Docker container..."
+              # If a Docker container (not our target) is holding the port, stop it
+              BLOCKING_CONTAINER=$(docker ps --filter "publish=80" --format "{{.Names}}" | grep -v "^$CONTAINER$" || true)
+              if [ -n "$BLOCKING_CONTAINER" ]; then
+                log "Stopping blocking container: $BLOCKING_CONTAINER"
+                docker stop "$BLOCKING_CONTAINER" > /dev/null 2>&1 || true
+                sleep 1
+              fi
+            fi
+
             if docker run -d \
                 --name "$CONTAINER" \
                 --restart unless-stopped \
@@ -237,6 +251,9 @@ jobs:
               # ── Rollback ──────────────────────────────────────────────────
               if [ -n "$OLD_IMAGE" ]; then
                 error "Attempting rollback to: $OLD_IMAGE"
+                # Remove the failed container before rollback attempt
+                docker rm -f "$CONTAINER" > /dev/null 2>&1 || true
+                sleep 1
                 docker run -d \
                   --name "$CONTAINER" \
                   --restart unless-stopped \
