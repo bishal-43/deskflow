@@ -13,10 +13,12 @@ export default defineConfig({
 
   server: {
     proxy: {
-      "/ml-api": {
-        target: "http://54.252.173.75:8000",
+      // All /api requests proxy through Vite to the deployed backend.
+      // This avoids CORS in local development — the browser talks to
+      // localhost:5173, Vite forwards to the EC2 server-to-server.
+      "/api": {
+        target: "http://54.252.173.75:8080",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/ml-api/, ""),
       },
     },
   },
